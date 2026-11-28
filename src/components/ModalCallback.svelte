@@ -11,12 +11,12 @@
   let sent = false;
   let message = '';
   let pending = false;
+  let dialog;
   let closeButton;
 
   $: fields = texts.fields || {};
 
   function close() {
-    document.body.style.overflow = '';
     uiStore.update((s) => ({ ...s, callbackOpen: false }));
   }
 
@@ -37,31 +37,46 @@
     }
   }
 
-  function onKey(e) {
-    if (e.key === 'Escape') close();
+  function keepFocusInside(event) {
+    if (event.key !== 'Tab') return;
+
+    const controls = dialog.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled)');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   onMount(() => {
+    const modal = dialog;
     const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    modal.showModal();
     document.body.style.overflow = 'hidden';
-    closeButton.focus();
-    window.addEventListener('keydown', onKey);
+    closeButton.focus({ preventScroll: true });
 
     return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
+      modal.close();
+      document.body.style.overflow = previousOverflow;
       previousFocus?.focus({ preventScroll: true });
     };
   });
 </script>
 
-<div class="popup" on:click|self={close}>
-  <div class="popup-box" role="dialog" aria-modal="true" aria-label={texts.title}>
+<dialog class="popup" aria-labelledby="callback-title" bind:this={dialog}
+  on:cancel|preventDefault={close} on:click|self={close} on:keydown={keepFocusInside}>
+  <div class="popup-box">
     <button class="popup-close" type="button" bind:this={closeButton} on:click={close} style="top: 22px; right: 28px">
       Close <i class="fa-solid fa-xmark"></i>
     </button>
 
-    <h2 class="popup-title">{texts.title || ''}</h2>
+    <h2 class="popup-title" id="callback-title">{texts.title || ''}</h2>
     <p class="popup-phone" style="margin-top: 14px">
       <a class="link-line" href={'tel:' + (config.phone || '').replace(/\s/g, '')}>{config.phone || ''}</a>
     </p>
@@ -76,20 +91,32 @@
       <p class="popup-done" role="status">{message}</p>
     {/if}
   </div>
-</div>
+</dialog>
 
 <style>
   .popup {
     position: fixed;
     inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     padding: clamp(12px, 4vw, 32px);
+    border: 0;
     background: rgba(51, 50, 49, 0.72);
     animation: popup-in 0.35s var(--ease-out);
     will-change: opacity;
+  }
+
+  .popup[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .popup::backdrop {
+    background: transparent;
   }
 
   .popup-box {
