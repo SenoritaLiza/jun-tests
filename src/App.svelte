@@ -20,6 +20,7 @@
   import FlatModal from './components/FlatModal.svelte';
   import ModalLead from './components/ModalLead.svelte';
   import ModalCallback from './components/ModalCallback.svelte';
+  import SpecialOffers from './components/SpecialOffers.svelte';
 
   import quayAerial from './assets/about/quay-aerial.png';
   import interior1 from './assets/about/interior-1.png';
@@ -864,6 +865,8 @@
       </div>
     </div>
   </section>
+
+  <SpecialOffers {config} onBook={openCallback} />
 
   <section id="gallery" class="gallery">
     <div class="opening" bind:this={openingEl}>
