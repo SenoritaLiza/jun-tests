@@ -1,19 +1,14 @@
 <script>
-  import { onMount, tick } from 'svelte';
-  import gsap from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-  import { SplitText } from 'gsap/SplitText';
+  import { onMount } from 'svelte';
   import Swiper from 'swiper';
   import { FreeMode } from 'swiper/modules';
   import 'swiper/css';
   import 'swiper/css/free-mode';
-  import * as maplibregl from 'maplibre-gl';
-  import 'maplibre-gl/dist/maplibre-gl.css';
-  import mapWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import { slide } from 'svelte/transition';
-  import { getJSON, getJSONSync } from './lib/api.js';
+  import { getJSON } from './lib/api.js';
+  import { getCatalogue } from './lib/catalogue.js';
   import { uiStore, flatsStore, favoritesStore } from './lib/store.js';
-  import { buildSchedule } from './lib/mortgage.js';
+  import { monthlyPayment } from './lib/mortgage.js';
   import { newsDate, monthTitle, pounds, perMonth, area } from './lib/format.js';
   import Lightbox from './components/Lightbox.svelte';
   import FlatList from './components/FlatList.svelte';
@@ -22,27 +17,24 @@
   import ModalCallback from './components/ModalCallback.svelte';
   import SpecialOffers from './components/SpecialOffers.svelte';
 
-  import quayAerial from './assets/about/quay-aerial.png';
-  import interior1 from './assets/about/interior-1.png';
-  import interior2 from './assets/about/interior-2.png';
-  import iconPier from './assets/icons/pier.png';
-  import iconCrane from './assets/icons/crane.png';
-  import iconWarehouse from './assets/icons/warehouse.png';
-  import iconTree from './assets/icons/tree.png';
-  import iconHeight from './assets/icons/height.png';
-  import iconWave from './assets/icons/wave.png';
-  import iconBoard from './assets/icons/board.png';
+  import quayAerial from './assets/about/quay-aerial.webp';
+  import interior1 from './assets/about/interior-1.webp';
+  import interior2 from './assets/about/interior-2.webp';
+  import iconPier from './assets/icons/pier.webp';
+  import iconCrane from './assets/icons/crane.webp';
+  import iconWarehouse from './assets/icons/warehouse.webp';
+  import iconTree from './assets/icons/tree.webp';
+  import iconHeight from './assets/icons/height.webp';
+  import iconWave from './assets/icons/wave.webp';
+  import iconBoard from './assets/icons/board.webp';
 
-  gsap.registerPlugin(ScrollTrigger, SplitText);
-  maplibregl.setWorkerUrl(mapWorker);
-
-  export let config = window.appConfig || {};
+  export let config;
+  export let sections;
 
   $: title = config.siteName || 'Larch Quay';
   $: phone = config.phone || '+44 131 496 0418';
   $: phoneHref = 'tel:' + phone.replace(/\s/g, '');
 
-  let sections = {};
   $: about = sections.about || {};
   $: aboutParts = (about.html || '')
     .split('</p>')
@@ -72,12 +64,12 @@
   };
 
   const featurePhotos = [
-    { src: '/media/gallery/render-08.png', alt: 'The pier with the water tram' },
-    { src: '/media/gallery/render-02.png', alt: 'The cranes lit at dusk' },
-    { src: '/media/gallery/render-06.png', alt: 'The arched windows of the Larch Store' },
-    { src: '/media/gallery/render-03.png', alt: 'The courtyard with young birches' },
-    { src: '/media/gallery/render-05.png', alt: 'A living room in Quayside with windows from floor to ceiling' },
-    { src: '/media/gallery/render-04.png', alt: 'The water along the granite edge' },
+    { src: '/media/gallery/render-08.webp', alt: 'The pier with the water tram' },
+    { src: '/media/gallery/render-02.webp', alt: 'The cranes lit at dusk' },
+    { src: '/media/gallery/render-06.webp', alt: 'The arched windows of the Larch Store' },
+    { src: '/media/gallery/render-03.webp', alt: 'The courtyard with young birches' },
+    { src: '/media/gallery/render-05.webp', alt: 'A living room in Quayside with windows from floor to ceiling' },
+    { src: '/media/gallery/render-04.webp', alt: 'The water along the granite edge' },
     { src: interior2, alt: 'Larch boards on a facade, amber turning silver' },
   ];
   const photoSizes = [
@@ -87,15 +79,15 @@
   ];
 
   const gallery = [
-    { src: '/media/gallery/render-07.png', alt: 'Terrace, with roof gardens on every step' },
-    { src: '/media/gallery/render-06.png', alt: 'The Larch Store, built in 1912' },
-    { src: '/media/gallery/render-08.png', alt: 'The pier and the water tram' },
-    { src: '/media/gallery/render-01.png', alt: 'Quayside and Crane House from the water on an overcast morning' },
-    { src: '/media/gallery/render-03.png', alt: 'The courtyard with young birches' },
-    { src: '/media/gallery/render-02.png', alt: 'The three cranes at dusk' },
-    { src: '/media/gallery/render-05.png', alt: 'A living room in Quayside looking at the cranes' },
-    { src: '/media/gallery/render-09.png', alt: 'A bedroom with a larch floor' },
-    { src: '/media/gallery/render-04.png', alt: 'The promenade along the granite edge' },
+    { src: '/media/gallery/render-07.webp', alt: 'Terrace, with roof gardens on every step' },
+    { src: '/media/gallery/render-06.webp', alt: 'The Larch Store, built in 1912' },
+    { src: '/media/gallery/render-08.webp', alt: 'The pier and the water tram' },
+    { src: '/media/gallery/render-01.webp', alt: 'Quayside and Crane House from the water on an overcast morning' },
+    { src: '/media/gallery/render-03.webp', alt: 'The courtyard with young birches' },
+    { src: '/media/gallery/render-02.webp', alt: 'The three cranes at dusk' },
+    { src: '/media/gallery/render-05.webp', alt: 'A living room in Quayside looking at the cranes' },
+    { src: '/media/gallery/render-09.webp', alt: 'A bedroom with a larch floor' },
+    { src: '/media/gallery/render-04.webp', alt: 'The promenade along the granite edge' },
   ];
   const galleryModules = [
     { type: 'tall', items: [0] },
@@ -122,8 +114,10 @@
   ];
 
   let flats = [];
-  let prices = {};
-  let found = [];
+  let catalogueStatus = 'idle';
+  let catalogEl;
+  let mortgageEl;
+  let disposed = false;
   let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
   let activeFlat = null;
   let groups = [];
@@ -140,125 +134,117 @@
   $: roomOptions = (config.filters && config.filters.rooms) || [0, 1, 2, 3, 4];
 
   $: {
-    let list = flats.map((f) => ({
-      ...f,
-      price: prices[f.id] || f.price,
-      current: !!activeFlat && activeFlat.id === f.id,
+    const search = query.trim().toUpperCase();
+    const list = flats.filter((flat) =>
+      (!rooms.length || rooms.includes(flat.rooms)) &&
+      (areaFrom == null || flat.area >= areaFrom) &&
+      (areaTo == null || flat.area <= areaTo) &&
+      (priceFrom == null || flat.price >= priceFrom) &&
+      (priceTo == null || flat.price <= priceTo) &&
+      (floorFrom == null || flat.floor >= floorFrom) &&
+      (floorTo == null || flat.floor <= floorTo) &&
+      (!search || flat.id.includes(search))
+    );
+
+    if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+    else list.sort((a, b) => a[sort] - b[sort]);
+
+    groups = buildings.map((building) => ({
+      ...building, flats: list.filter((flat) => flat.building === building.name),
     }));
-    if (rooms.length) list = list.filter((f) => rooms.indexOf(f.rooms) > -1);
-    if (areaFrom) list = list.filter((f) => f.area >= areaFrom);
-    if (areaTo) list = list.filter((f) => f.area <= areaTo);
-    if (priceFrom) list = list.filter((f) => f.price >= priceFrom);
-    if (priceTo) list = list.filter((f) => f.price <= priceTo);
-    if (floorFrom) list = list.filter((f) => f.floor >= floorFrom);
-    if (floorTo) list = list.filter((f) => f.floor <= floorTo);
-    if (query) list = list.filter((f) => found.indexOf(f.id) > -1);
-    list.sort((a, b) => {
-      if (sort === 'price-desc') return b.price - a.price;
-      if (sort === 'area') return a.area - b.area;
-      if (sort === 'floor') return a.floor - b.floor;
-      return a.price - b.price;
-    });
-    groups = buildings.map((b) => ({ ...b, flats: list.filter((f) => f.building === b.name) }));
     window.appState.filters = { rooms, areaFrom, areaTo, priceFrom, priceTo, floorFrom, floorTo, query, sort };
-    window.appState.favorites = favorites;
   }
 
-  let topBar;
-  let topBand;
+  $: window.appState.favorites = favorites;
+
+  async function loadCatalogue() {
+    if (catalogueStatus === 'loading' || catalogueStatus === 'ready') return;
+    catalogueStatus = 'loading';
+
+    try {
+      const [list, prices] = await Promise.all([
+        getCatalogue(),
+        getJSON('/api/prices.json').catch(() => ({ items: [] })),
+      ]);
+      if (disposed) return;
+
+      const priceById = new Map(prices.items.map(({ id, price }) => [id, price]));
+      flats = list.map((flat) => ({ ...flat, price: priceById.get(flat.id) ?? flat.price }));
+      flatsStore.set(flats);
+      window.appState.flats = flats;
+      calcFlats = flats;
+      onCalc();
+      catalogueStatus = 'ready';
+    } catch (error) {
+      if (!disposed) catalogueStatus = 'error';
+    }
+  }
+
   let heroEl;
-  let heroStage;
-  let heroBg;
   let heroVideo;
-  let heroTitle;
-  let heroCopy;
-  let aboutPhoto;
-  let aboutImg;
+  let videoEnabled = false;
+  let videoReady = false;
+  let lastSeek = -Infinity;
+  let lastY = 0;
+  let nextFrame = 0;
+  let headerHidden = false;
+  let headerSolid = false;
+  let menuOpen = false;
+  let menuToggle;
+
+  function closeMenuOnEscape(event) {
+    if (event.key === 'Escape' && menuOpen) {
+      menuOpen = false;
+      menuToggle.focus();
+    }
+  }
   let galleryEl;
   let gallerySwiper;
-  let photoReady = [];
   let openingEl;
   let openingWindow;
   let openingImg;
-  let videoReady = false;
-  let lastY = 0;
   let lightboxIndex = -1;
 
-  function onScroll() {
+  const canScrubVideo = window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)');
+
+  function onScroll(time) {
+    nextFrame = 0;
+    if (document.hidden) return;
+
     const y = window.scrollY;
-    const vh = window.innerHeight;
-    const heroTop = heroEl.offsetTop;
-    const heroHeight = heroEl.offsetHeight;
+    const viewport = window.innerHeight;
+    const heroEnd = heroEl.getBoundingClientRect().bottom;
 
-    let p = (y - heroTop) / (heroHeight - vh);
-    if (p < 0) p = 0;
-    if (p > 1) p = 1;
-    if (heroVideo && heroVideo.duration) {
-      heroVideo.currentTime = p * heroVideo.duration;
-    }
-    heroBg.style.top = y * 0.35 + 'px';
-    heroCopy.style.opacity = Math.max(0, 1 - p * 3);
-
-    topBar.style.height = Math.max(80, 84 - y / 60) + 'px';
-    if (y > lastY && y > 320) {
-      topBar.style.top = '-' + (topBar.offsetHeight + 60) + 'px';
-    } else {
-      topBar.style.top = '0px';
-    }
+    headerHidden = y > lastY && y > viewport && !menuOpen;
+    headerSolid = y > 48;
     lastY = y;
-    topBand.style.width = y > heroTop + heroHeight - topBar.offsetHeight ? '100%' : '0%';
 
-    document.querySelectorAll('.section-title').forEach((title) => {
-      const r = title.getBoundingClientRect();
-      let k = (r.top - vh / 2) / vh;
-      if (k < -1) k = -1;
-      if (k > 1) k = 1;
-      title.style.top = k * 4 + 'px';
-    });
+    const scrollRange = heroEl.offsetHeight - viewport;
+    if (scrollRange > 0 && y > 2 && heroEnd > 0 && canScrubVideo.matches && !navigator.connection?.saveData) {
+      videoEnabled = true;
 
-    document.querySelectorAll('.feature-photo img').forEach((img) => {
-      const r = img.parentNode.getBoundingClientRect();
-      let k = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2);
-      if (k < -1) k = -1;
-      if (k > 1) k = 1;
-      img.style.top = -k * 6 + 'px';
-    });
+      if (heroVideo?.readyState >= 2 && !heroVideo.seeking && time - lastSeek >= 80) {
+        const progress = Math.min(y / scrollRange, 1);
+        const frame = Math.min(progress * heroVideo.duration, heroVideo.duration - 0.04);
 
-    document.querySelectorAll('.gallery-shot img').forEach((img) => {
-      const r = img.parentNode.getBoundingClientRect();
-      let k = (r.top + r.height / 2 - vh / 2) / vh;
-      if (k < -1) k = -1;
-      if (k > 1) k = 1;
-      img.style.top = -6 - k * 6 + 'px';
-    });
+        if (Math.abs(heroVideo.currentTime - frame) > 0.06) {
+          heroVideo.currentTime = frame;
+          lastSeek = time;
+        }
+      }
+    }
 
-    document.querySelectorAll('.flat, .mortgage-row, .news-item').forEach((row) => {
-      const r = row.getBoundingClientRect();
-      let d = r.top - vh * 0.85;
-      if (d < 0) d = 0;
-      row.style.top = (d / (d + 100)) * 8 + 'px';
-    });
-
-    const panels = document.querySelectorAll('.progress-panel');
-    panels.forEach((panel, i) => {
-      const next = panels[i + 1];
-      if (!next) return;
-      let k = 1 - next.getBoundingClientRect().top / window.innerHeight;
-      if (k < 0) k = 0;
-      if (k > 1) k = 1;
-      panel.querySelector('.progress-shade').style.opacity = k * 0.6;
-      panel.querySelectorAll('.progress-img').forEach((img) => {
-        img.style.transform = 'scale(' + (1.08 - k * 0.06) + ')';
-      });
-    });
+    if (newsEl && newsRows.length) {
+      const bounds = newsEl.getBoundingClientRect();
+      if (bounds.bottom >= 0 && bounds.top <= viewport) {
+        newsActive = newsRows.findLastIndex((row) => row?.getBoundingClientRect().top < viewport / 2);
+        if (newsActive === -1) newsActive = 0;
+      }
+    }
   }
 
-  function onResize() {
-    if (gallerySwiper) {
-      gallerySwiper.params.slidesOffsetBefore = 32;
-      gallerySwiper.update();
-    }
-    onScroll();
+  function queueScroll() {
+    if (!nextFrame && !document.hidden) nextFrame = requestAnimationFrame(onScroll);
   }
 
   function openLightbox(i) {
@@ -283,14 +269,6 @@
     rooms = rooms.indexOf(r) > -1 ? rooms.filter((x) => x !== r) : [...rooms, r];
   }
 
-  function onSearch(e) {
-    query = e.target.value;
-    getJSON('/api/flats.json?q=' + query).then((list) => {
-      const q = query.trim().toUpperCase();
-      found = list.filter((f) => f.id.indexOf(q) > -1).map((f) => f.id);
-    });
-  }
-
   function clearFilters() {
     rooms = [];
     areaFrom = null;
@@ -300,62 +278,14 @@
     floorFrom = null;
     floorTo = null;
     query = '';
-    found = [];
     sort = 'price';
-  }
-
-  function preparePayments(list) {
-    const { rates, terms, downPayments } = window.appConfig.mortgage;
-    const payments = {};
-    list.forEach((flat) => {
-      const rows = [];
-      rates.forEach((rate) => {
-        terms.forEach((term) => {
-          downPayments.forEach((down) => {
-            const loan = flat.price - (flat.price * down) / 100;
-            const schedule = buildSchedule(loan, rate, term);
-            let total = 0;
-            schedule.forEach((row) => {
-              total += row.payment;
-            });
-            rows.push({ rate, term, down, monthly: schedule[0].payment, total, overpay: total - loan });
-          });
-        });
-      });
-      payments[flat.id] = rows;
-      console.log('payments', flat.id, rows);
-    });
-    window.appState.payments = payments;
   }
 
   function openCallback() {
     uiStore.update((s) => ({ ...s, callbackOpen: true }));
   }
 
-  function intro() {
-    const split = SplitText.create(heroTitle.querySelectorAll('.hero-line'), {
-      type: 'lines',
-      mask: 'lines',
-      linesClass: 'hero-mask-line',
-    });
-    gsap.set([heroTitle, heroCopy], { visibility: 'visible' });
-    gsap.from(split.lines, {
-      yPercent: 105,
-      duration: 0.9,
-      ease: 'expo.out',
-      stagger: 0.11,
-      delay: 0.15,
-      onComplete: () => {
-        gsap
-          .timeline({ scrollTrigger: { trigger: heroStage, start: 'top top', end: '+=480', scrub: true } })
-          .fromTo(split.lines[0], { yPercent: 0, opacity: 1 }, { yPercent: -105, opacity: 0, ease: 'none', immediateRender: false })
-          .fromTo(split.lines[1], { yPercent: 0, opacity: 1 }, { yPercent: 105, opacity: 0, ease: 'none', immediateRender: false }, 0);
-      },
-    });
-    gsap.from(heroCopy.children, { top: 24, opacity: 0, duration: 0.7, ease: 'power3.out', delay: 0.6 });
-  }
-
-  function reveal(targets, trigger, vars) {
+  function reveal(gsap, targets, trigger, vars) {
     const list = typeof targets === 'string' ? document.querySelectorAll(targets) : targets;
     if (!list || !list.length) return;
     gsap.from(list, {
@@ -370,48 +300,47 @@
     });
   }
 
-  function motion() {
-    reveal('#about .section-title, #about .about-lead', '#about');
-    reveal('#about .about-photo', '#about .about-mosaic', { y: 0, clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'power4.inOut' });
-    reveal('#about .about-paper, #about .about-tile', '#about .about-mosaic', { delay: 0.35 });
-    reveal('#about .about-fact', '#about .about-facts', { y: 0, top: 20, stagger: 0.07 });
-    reveal('#about .about-film > div', '#about .about-film');
+  function motion(gsap) {
+    reveal(gsap, '#about .section-title, #about .about-lead', '#about');
+    reveal(gsap, '#about .about-photo', '#about .about-mosaic', { y: 0, clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'power4.inOut' });
+    reveal(gsap, '#about .about-paper, #about .about-tile', '#about .about-mosaic', { delay: 0.35 });
+    reveal(gsap, '#about .about-fact', '#about .about-facts', { y: 0, top: 20, stagger: 0.07 });
+    reveal(gsap, '#about .about-film > div', '#about .about-film');
 
-    reveal('#features .features-head', '#features');
+    reveal(gsap, '#features .features-head', '#features');
     document.querySelectorAll('#features .feature-row').forEach((row) => {
-      reveal(row.querySelectorAll('.feature-title, .feature-text'), row);
-      reveal(row.querySelectorAll('.feature-photo'), row, { y: 0, clipPath: 'inset(100% 0 0 0)', duration: 1, ease: 'power4.inOut', delay: 0.12 });
+      reveal(gsap, row.querySelectorAll('.feature-title, .feature-text'), row);
+      reveal(gsap, row.querySelectorAll('.feature-photo'), row, { y: 0, clipPath: 'inset(100% 0 0 0)', duration: 1, ease: 'power4.inOut', delay: 0.12 });
     });
 
     gsap
       .timeline({ scrollTrigger: { trigger: openingEl, start: 'top top', end: 'bottom bottom', scrub: true } })
-      .fromTo(openingWindow, { width: '40%', height: '76%' }, { width: '100%', height: '100%', ease: 'none', duration: 0.75 })
+      .fromTo(openingWindow, { clipPath: 'inset(12% 30%)' }, { clipPath: 'inset(0%)', ease: 'none', duration: 0.75 })
       .fromTo(openingImg, { scale: 1.15 }, { scale: 1, ease: 'none', duration: 0.75 }, 0)
       .to({}, { duration: 0.25 });
 
-    reveal('#gallery .gallery-head > *', '#gallery .gallery-head');
-    reveal('#gallery .gallery-shot', '#gallery .gallery-row', { y: 0, x: 120, stagger: 0.07, duration: 1, ease: 'expo.out' });
+    reveal(gsap, '#gallery .gallery-head > *', '#gallery .gallery-head');
+    reveal(gsap, '#gallery .gallery-shot', '#gallery .gallery-row', { y: 0, x: 120, stagger: 0.07, duration: 1, ease: 'expo.out' });
 
-    reveal('#catalog .section-title', '#catalog');
-    reveal('#catalog .filter, #catalog .catalog-clear', '#catalog', { y: 0, top: 18, stagger: 0.06, delay: 0.1 });
-    reveal('#catalog .sheet', '#catalog', { y: 48, duration: 1, delay: 0.2 });
+    reveal(gsap, '#catalog .section-title', '#catalog');
+    reveal(gsap, '#catalog .filter, #catalog .catalog-clear', '#catalog', { y: 0, top: 18, stagger: 0.06, delay: 0.1 });
 
-    reveal('#location .location-card', '#location', { y: 40, duration: 0.9 });
-    reveal('#location .location-place', '#location', { y: 0, x: -16, stagger: 0.04, delay: 0.3 });
+    reveal(gsap, '#location .location-card', '#location', { y: 40, duration: 0.9 });
+    reveal(gsap, '#location .location-place', '#location', { y: 0, x: -16, stagger: 0.04, delay: 0.3 });
 
-    reveal('#mortgage .section-title, #mortgage .mortgage-line', '#mortgage');
-    reveal('#mortgage .calc-control, #mortgage .mortgage-ask', '#mortgage .calc', { stagger: 0.09 });
-    reveal('#mortgage .mortgage-group, #mortgage .mortgage-photo', '#mortgage .mortgage-list', { stagger: 0.08 });
+    reveal(gsap, '#mortgage .section-title, #mortgage .mortgage-line', '#mortgage');
+    reveal(gsap, '#mortgage .calc-control, #mortgage .mortgage-ask', '#mortgage .calc', { stagger: 0.09 });
+    reveal(gsap, '#mortgage .mortgage-group, #mortgage .mortgage-photo', '#mortgage .mortgage-list', { stagger: 0.08 });
 
-    reveal('#questions .section-title, #questions .questions-facts li', '#questions', { stagger: 0.06 });
-    reveal('#questions .faq-item', '#questions .faq', { y: 0, top: 16, stagger: 0.05 });
-    reveal('#questions .questions-tall', '#questions', { y: 0, clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power4.inOut' });
-    reveal('#questions .questions-square', '#questions .questions-pics', { y: 60, delay: 0.5 });
+    reveal(gsap, '#questions .section-title, #questions .questions-facts li', '#questions', { stagger: 0.06 });
+    reveal(gsap, '#questions .faq-item', '#questions .faq', { y: 0, top: 16, stagger: 0.05 });
+    reveal(gsap, '#questions .questions-tall', '#questions', { y: 0, clipPath: 'inset(0 0 100% 0)', duration: 1.2, ease: 'power4.inOut' });
+    reveal(gsap, '#questions .questions-square', '#questions .questions-pics', { y: 60, delay: 0.5 });
 
-    reveal('#visit .visit-card', '#visit', { y: 56, duration: 1 });
+    reveal(gsap, '#visit .visit-card', '#visit', { y: 56, duration: 1 });
 
-    reveal('#footer .footer-mark, #footer .footer-menu a', '#footer', { y: 0, top: 28, stagger: 0.06 });
-    reveal('#footer .footer-info > div, #footer .footer-legal p', '#footer .footer-info', { delay: 0.3 });
+    reveal(gsap, '#footer .footer-mark, #footer .footer-menu a', '#footer', { y: 0, top: 28, stagger: 0.06 });
+    reveal(gsap, '#footer .footer-info > div, #footer .footer-legal p', '#footer .footer-info', { delay: 0.3 });
   }
 
   let callbackOpen = false;
@@ -441,33 +370,78 @@
   function closeCookies(value) {
     localStorage.setItem('cookies', value);
     cookieVisible = false;
-    tick().then(() => ScrollTrigger.refresh());
   }
 
   // map
   let mapEl;
   let map;
+  let maplibregl;
+  let mapPending;
+  let mapUnavailable = false;
+  let mapReady = false;
   let mapMarkers = [];
   let mapActive = -1;
 
-  $: if (map && places.length) addMarkers(places);
+  function mapPadding() {
+    return { left: window.innerWidth >= 1024 ? Math.round(window.innerWidth * 0.4) : 0 };
+  }
+
+  async function loadMap() {
+    if (map || mapPending || mapUnavailable) return mapPending;
+
+    mapPending = import('./lib/map.js').then((library) => {
+      if (disposed) return;
+
+      maplibregl = library;
+      map = new maplibregl.Map({
+        container: mapEl,
+        style: config.mapStyle,
+        center: config.mapCenter,
+        zoom: config.mapZoom,
+        scrollZoom: false,
+        attributionControl: { compact: false },
+        padding: mapPadding(),
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+      map.on('resize', () => map.setPadding(mapPadding()));
+      map.once('load', () => {
+        paintMap();
+        addMarkers(places);
+        mapReady = true;
+        mapUnavailable = false;
+      });
+      map.on('error', () => {
+        if (!mapReady && !map.isStyleLoaded()) mapUnavailable = true;
+      });
+    }).catch(() => {
+      if (!disposed) mapUnavailable = true;
+    }).finally(() => {
+      mapPending = null;
+    });
+
+    return mapPending;
+  }
+
+  function paintLayer(id, property, value) {
+    if (map.getLayer(id)) map.setPaintProperty(id, property, value);
+  }
 
   function paintMap() {
-    map.setPaintProperty('background', 'background-color', '#eeecea');
-    map.setPaintProperty('landuse_residential', 'fill-color', '#e8e5e1');
-    map.setPaintProperty('park', 'fill-color', '#dcdfd5');
-    map.setPaintProperty('landcover_wood', 'fill-color', '#d6dacf');
-    map.setPaintProperty('water', 'fill-color', '#c5cbc1');
-    map.setPaintProperty('waterway', 'line-color', '#c5cbc1');
-    map.setPaintProperty('building', 'fill-color', '#e1ddd8');
-    map.setPaintProperty('building', 'fill-outline-color', '#d6d1cb');
-    map.setPaintProperty('road_area_pier', 'fill-color', '#eeecea');
-    map.setPaintProperty('road_pier', 'line-color', '#eeecea');
-    map.setPaintProperty('water_name_point_label', 'text-color', '#6b6763');
-    map.setPaintProperty('water_name_line_label', 'text-color', '#6b6763');
+    paintLayer('background', 'background-color', '#eeecea');
+    paintLayer('landuse_residential', 'fill-color', '#e8e5e1');
+    paintLayer('park', 'fill-color', '#dcdfd5');
+    paintLayer('landcover_wood', 'fill-color', '#d6dacf');
+    paintLayer('water', 'fill-color', '#c5cbc1');
+    paintLayer('waterway', 'line-color', '#c5cbc1');
+    paintLayer('building', 'fill-color', '#e1ddd8');
+    paintLayer('building', 'fill-outline-color', '#d6d1cb');
+    paintLayer('road_area_pier', 'fill-color', '#eeecea');
+    paintLayer('road_pier', 'line-color', '#eeecea');
+    paintLayer('water_name_point_label', 'text-color', '#6b6763');
+    paintLayer('water_name_line_label', 'text-color', '#6b6763');
     ['highway-name-minor', 'highway-name-major', 'label_other', 'label_village', 'label_town', 'label_city'].forEach((id) => {
-      map.setPaintProperty(id, 'text-color', '#4a4846');
-      map.setPaintProperty(id, 'text-halo-color', '#eeecea');
+      paintLayer(id, 'text-color', '#4a4846');
+      paintLayer(id, 'text-halo-color', '#eeecea');
     });
   }
 
@@ -491,16 +465,18 @@
   }
 
   function flyToPlace(i) {
+    if (!mapMarkers[i]) return;
+
     mapMarkers.forEach((marker, n) => {
       if (n !== i && marker.getPopup().isOpen()) marker.togglePopup();
     });
     mapActive = i;
-    map.flyTo({ center: places[i].lngLat, zoom: 15.2, speed: 0.9, padding: { left: 640 } });
+    map.flyTo({ center: places[i].lngLat, zoom: 15.2, speed: 0.9, padding: mapPadding() });
     if (!mapMarkers[i].getPopup().isOpen()) mapMarkers[i].togglePopup();
   }
 
   // mortgage
-  const mortgage = window.appConfig.mortgage;
+  const mortgage = config.mortgage;
   const rates = mortgage.rates;
   const terms = mortgage.terms;
   const deposits = mortgage.downPayments;
@@ -543,18 +519,12 @@
       if (el.name === 'rate') rateIndex = Number(el.value);
     }
     const rate = rates[rateIndex];
-    const minTerm = terms[0];
-    const maxTerm = terms[terms.length - 1];
-    const all = calcFlats.map((flat) => {
-      const loan = flat.price - (flat.price * deposit) / 100;
-      const payments = {};
-      for (let t = minTerm; t <= maxTerm; t++) {
-        payments[t] = buildSchedule(loan, rate, t)[0].payment;
-      }
-      return { ...flat, loan, payments, monthly: payments[term] };
+    calcRows = pickFlats(calcFlats).map((flat) => {
+      const loan = flat.price * (1 - deposit / 100);
+
+      return { ...flat, loan, monthly: Math.round(monthlyPayment(loan, rate, term) * 100) / 100 };
     });
-    calcRows = pickFlats(all);
-    window.appState.mortgage = { deposit, term, rate, flats: all };
+    window.appState.mortgage = { deposit, term, rate, flats: calcRows };
   }
 
   // progress
@@ -567,16 +537,17 @@
 
   // news
   let news = [];
+  let newsEl;
   let newsActive = 0;
   let newsRows = [];
 
-  function onNewsScroll() {
-    const line = window.innerHeight / 2;
-    newsRows.forEach((row, i) => {
-      if (row && row.getBoundingClientRect().top < line) {
-        newsActive = i;
-      }
-    });
+  async function loadNews() {
+    try {
+      const items = await getJSON('/api/news.json');
+      if (!disposed) news = items;
+    } catch (error) {
+      console.error('Could not load news', error);
+    }
   }
 
   // questions
@@ -593,11 +564,16 @@
   let visitSent = false;
   let visitMessage = '';
 
-  function sendVisit() {
-    const res = getJSONSync('/api/lead.json');
-    window.appState.user = { name: visitName, phone: visitPhone, time: visitTime };
-    visitSent = res.ok;
-    visitMessage = res.message || visit.success;
+  async function sendVisit() {
+    try {
+      const res = await getJSON('/api/lead.json');
+      window.appState.user = { name: visitName, phone: visitPhone, time: visitTime };
+      visitSent = res.ok;
+      visitMessage = res.message || visit.success;
+    } catch {
+      visitSent = false;
+      visitMessage = 'Could not send your request. Please try again.';
+    }
   }
 
   function hoursDays(line) {
@@ -609,125 +585,98 @@
   }
 
   onMount(() => {
-    getJSON('/api/sections.json').then((data) => {
-      sections = data;
-      heroBg.style.backgroundImage = 'url(' + window.appConfig.heroImage + ')';
-      tick().then(() => {
-        onScroll();
-        motion();
-        ScrollTrigger.refresh();
-      });
+    const unsubscribe = uiStore.subscribe((state) => {
+      lightboxIndex = state.lightboxIndex;
+      activeFlat = state.activeFlat;
+      callbackOpen = state.callbackOpen;
+      leadOpen = state.leadOpen;
     });
 
-    getJSON('/api/flats.json').then((list) => {
-      flats = list;
-      flatsStore.set(list);
-      window.appState.flats = list;
-      tick().then(() => ScrollTrigger.refresh());
-      list.forEach((flat) => {
-        getJSON('/api/flats/' + flat.id + '.json').then((data) => {
-          Object.assign(flat, data);
-          flats = flats;
-        });
-      });
-    });
+    const whenNear = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
 
-    getJSON('/api/flats.json?v=2').then(preparePayments);
-
-    setInterval(() => {
-      getJSON('/api/prices.json').then((data) => {
-        const map = {};
-        data.items.forEach((p) => {
-          map[p.id] = p.price;
-        });
-        prices = map;
-      });
-    }, window.appConfig.pricesPollInterval);
-
-    uiStore.subscribe((s) => {
-      lightboxIndex = s.lightboxIndex;
-      activeFlat = s.activeFlat;
-      callbackOpen = s.callbackOpen;
-      leadOpen = s.leadOpen;
-    });
-
-    ScrollTrigger.create({
-      trigger: heroStage,
-      start: 'top top',
-      end: '+=200%',
-      pin: true,
-    });
-
-    document.fonts.ready.then(intro);
-
-    window.addEventListener('scroll', onScroll);
-    window.addEventListener('resize', onResize);
-
-    try {
-      gallerySwiper = new Swiper(galleryEl, {
-        modules: [FreeMode],
-        slidesPerView: 'auto',
-        spaceBetween: 12,
-        slidesOffsetBefore: 32,
-        slidesOffsetAfter: 32,
-        freeMode: { enabled: true, momentumRatio: 0.6 },
-        grabCursor: true,
-        speed: 1200,
-      });
-    } catch (e) {}
-
-    setInterval(() => {
-      if (!gallerySwiper || lightboxIndex > -1) return;
-      if (galleryEl.getBoundingClientRect().top > window.innerHeight) return;
-      if (gallerySwiper.isEnd) {
-        gallerySwiper.slideTo(0);
-      } else {
-        gallerySwiper.slideNext();
+        observer.unobserve(entry.target);
+        if (entry.target === mapEl) loadMap();
+        else if (entry.target === newsEl) loadNews();
+        else loadCatalogue();
       }
-    }, 4500);
+    }, { rootMargin: '400px 0px' });
 
-    getJSON('/api/flats.json?_=' + Date.now()).then((list) => {
-      calcFlats = list;
-      onCalc();
-    });
+    [catalogEl, mortgageEl, mapEl, newsEl].forEach((element) => whenNear.observe(element));
 
-    map = new maplibregl.Map({
-      container: mapEl,
-      style: config.mapStyle,
-      center: config.mapCenter,
-      zoom: config.mapZoom,
-      scrollZoom: false,
-      attributionControl: { compact: false },
-    });
-    map.setPadding({ left: 640 });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    map.on('load', paintMap);
+    let desktopMotion;
+    let motionPending = false;
 
-    getJSON('/api/news.json').then((list) => {
-      news = list;
-      tick().then(() => {
-        reveal('#news .section-title', '#news');
-        reveal('#news .news-item', '#news .news-list', { stagger: 0.07 });
-        reveal('#news .news-photo', '#news', { y: 0, clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'power4.inOut' });
-        ScrollTrigger.refresh();
-      });
-    });
+    async function loadDesktopMotion() {
+      if (desktopMotion || motionPending || !canScrubVideo.matches) return;
 
-    window.addEventListener('scroll', onNewsScroll);
+      motionPending = true;
+      try {
+        const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+        ]);
+        if (disposed || !canScrubVideo.matches) return;
 
-    if (!localStorage.getItem('cookies')) {
-      setTimeout(() => {
-        cookieVisible = true;
-        tick().then(() => ScrollTrigger.refresh());
-      }, 1500);
+        gsap.registerPlugin(ScrollTrigger);
+        desktopMotion = gsap.matchMedia();
+        desktopMotion.add(canScrubVideo.media, () => { motion(gsap); });
+      } catch (error) {
+        console.error('Could not load desktop animations', error);
+      } finally {
+        motionPending = false;
+      }
     }
 
-    setTimeout(() => {
-      const chat = document.querySelector('.cw-btn');
-      if (chat) {
-        chatDock.appendChild(chat);
+    gallerySwiper = new Swiper(galleryEl, {
+      modules: [FreeMode],
+      slidesPerView: 'auto',
+      spaceBetween: 12,
+      slidesOffsetBefore: 16,
+      slidesOffsetAfter: 16,
+      breakpoints: { 768: { slidesOffsetBefore: 32, slidesOffsetAfter: 32 } },
+      freeMode: { enabled: true, momentumRatio: 0.6 },
+      grabCursor: true,
+      speed: 500,
+    });
+
+    function syncVideoMode() {
+      if (canScrubVideo.matches) loadDesktopMotion();
+      else {
+        videoEnabled = false;
+        videoReady = false;
       }
+      queueScroll();
+    }
+
+    const chatTimer = setTimeout(() => {
+      const chat = document.querySelector('.cw-btn');
+      if (chat) chatDock.appendChild(chat);
     }, 3000);
+
+    cookieVisible = !localStorage.getItem('cookies');
+
+    canScrubVideo.addEventListener('change', syncVideoMode);
+    document.addEventListener('visibilitychange', queueScroll);
+    window.addEventListener('scroll', queueScroll, { passive: true });
+    window.addEventListener('resize', queueScroll, { passive: true });
+    syncVideoMode();
+
+    return () => {
+      disposed = true;
+      unsubscribe();
+      whenNear.disconnect();
+      desktopMotion?.revert();
+      gallerySwiper.destroy();
+      map?.remove();
+      clearTimeout(chatTimer);
+      cancelAnimationFrame(nextFrame);
+      canScrubVideo.removeEventListener('change', syncVideoMode);
+      document.removeEventListener('visibilitychange', queueScroll);
+      window.removeEventListener('scroll', queueScroll);
+      window.removeEventListener('resize', queueScroll);
+    };
   });
 </script>
 
@@ -741,41 +690,49 @@
   </div>
 {/if}
 
-<header class="top fixed-top" bind:this={topBar}>
-  <div class="top-band" bind:this={topBand}></div>
-  <a class="top-logo" href="#hero">{title}</a>
-  <nav class="top-nav">
-    <a class="link-line" href="#catalog">Homes</a>
-    <a class="link-line" href="#location">Location</a>
-    <a class="link-line" href="#progress">Progress</a>
-    <a class="link-line" href="#questions">Questions</a>
+<svelte:window on:keydown={closeMenuOnEscape} />
+
+<header class="top" class:top-solid={headerSolid || menuOpen} class:top-hidden={headerHidden}>
+  <a class="top-logo" href="#hero" on:click={() => (menuOpen = false)}>{title}</a>
+  <button class="top-toggle" type="button" bind:this={menuToggle} aria-expanded={menuOpen} aria-controls="top-nav"
+    on:click={() => (menuOpen = !menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>
+  <nav class="top-nav" class:top-nav-open={menuOpen} id="top-nav" aria-label="Main navigation">
+    <a class="link-line" href="#catalog" on:click={() => (menuOpen = false)}>Homes</a>
+    <a class="link-line" href="#location" on:click={() => (menuOpen = false)}>Location</a>
+    <a class="link-line" href="#progress" on:click={() => (menuOpen = false)}>Progress</a>
+    <a class="link-line" href="#questions" on:click={() => (menuOpen = false)}>Questions</a>
+    <a class="link-line top-phone" href={phoneHref}>{phone}</a>
+    <a class="link-line top-call" href="#visit" on:click|preventDefault={() => { menuOpen = false; openCallback(); }}>Call me back</a>
+    <a class="btn btn-accent top-btn" href="#visit" on:click={() => (menuOpen = false)}>Book a viewing</a>
   </nav>
-  <a class="top-phone link-line" href={phoneHref} style="margin-left: 40px">{phone}</a>
-  <a class="top-call link-line" href="#visit" on:click|preventDefault={openCallback}>Call me back</a>
-  <a class="btn btn-accent top-btn" href="#visit" style="margin-left: 28px">Book a viewing</a>
 </header>
 
 <main>
   <section id="hero" class="hero" bind:this={heroEl}>
-    <div class="hero-stage" bind:this={heroStage}>
-      <div class="hero-bg" bind:this={heroBg} style="background-color: #c6c7c6"></div>
-      <video
-        class="hero-video"
-        bind:this={heroVideo}
-        src={config.heroVideo}
-        muted
-        playsinline
-        preload="auto"
-        on:loadeddata={() => (videoReady = true)}
-        style="opacity: {videoReady ? 1 : 0}"
-      ></video>
+    <div class="hero-stage">
+      <picture class="hero-media">
+        <source media="(max-width: 767px)" srcset="/media/gallery/hero-mobile.webp" />
+        <img src="/media/gallery/hero-desktop.webp" alt="" width="1600" height="905" fetchpriority="high" />
+      </picture>
+      {#if videoEnabled}
+        <video
+          class="hero-video"
+          bind:this={heroVideo}
+          src="/media/hero-720.mp4"
+          muted
+          playsinline
+          preload="auto"
+          on:loadeddata={() => { videoReady = true; queueScroll(); }}
+          style="opacity: {videoReady ? 1 : 0}"
+        ></video>
+      {/if}
       <div class="hero-scrim hero-scrim-top"></div>
       <div class="hero-scrim hero-scrim-bottom"></div>
-      <h1 class="hero-title" bind:this={heroTitle}>
+      <h1 class="hero-title">
         <span class="hero-line hero-line-1">Larch</span>
         <span class="hero-line hero-line-2">Quay</span>
       </h1>
-      <div class="hero-copy" bind:this={heroCopy}>
+      <div class="hero-copy">
         <p style="max-width: 36ch">Homes on the old timber quay, nine minutes by water tram from the old town.</p>
         <a class="btn btn-accent" href="#catalog" style="margin-top: 28px">See the homes</a>
       </div>
@@ -788,8 +745,8 @@
 
     <div class="row g-3 about-mosaic" style="margin-top: 72px">
       <div class="col-8">
-        <div class="about-photo" bind:this={aboutPhoto} style="aspect-ratio: 16 / 10">
-          <img src={quayAerial} alt="Larch Quay from the air: four buildings, the Larch Store and three cranes on the granite edge" bind:this={aboutImg} />
+        <div class="about-photo" style="aspect-ratio: 16 / 10">
+          <img loading="lazy" decoding="async" src={quayAerial} alt="Larch Quay from the air: four buildings, the Larch Store and three cranes on the granite edge" />
           <div class="about-paper" style="width: 320px">{@html aboutParts[1] || ''}</div>
         </div>
       </div>
@@ -820,6 +777,7 @@
         <div class="ratio ratio-16x9">
           <iframe
             src="https://www.youtube.com/embed/{config.youtubeId}?rel=0"
+            loading="lazy"
             title={film.title || 'The quay at dusk'}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen
@@ -846,17 +804,16 @@
           <div class="row feature-row">
             <div class="col-6">
               <h3 class="feature-title">
-                <img class="feature-icon" src={icons[adv.icon]} alt="" style="width: 24px; height: 24px" />
+                <img loading="lazy" decoding="async" class="feature-icon" src={icons[adv.icon]} alt="" style="width: 24px; height: 24px" />
                 {adv.title}
               </h3>
               <p class="feature-text">{@html adv.text}</p>
             </div>
             <div class="col-6 feature-side">
-              <div class="feature-photo" style="width: {photoSizes[i % 3].w}px; aspect-ratio: {photoReady[i] ? photoSizes[i % 3].ratio : 'auto'}">
-                <img
+              <div class="feature-photo" style="width: {photoSizes[i % 3].w}px; aspect-ratio: {photoSizes[i % 3].ratio}">
+                <img loading="lazy" decoding="async"
                   src={featurePhotos[i] ? featurePhotos[i].src : ''}
                   alt={featurePhotos[i] ? featurePhotos[i].alt : ''}
-                  on:load={() => (photoReady[i] = true)}
                 />
               </div>
             </div>
@@ -872,7 +829,7 @@
     <div class="opening" bind:this={openingEl}>
       <div class="opening-stage">
         <div class="opening-window" bind:this={openingWindow}>
-          <img src="/media/photos/crane-dusk.png" alt="A restored portal crane lit on the quay at dusk" bind:this={openingImg} />
+          <img loading="lazy" decoding="async" src="/media/photos/crane-dusk.webp" alt="A restored portal crane lit on the quay at dusk" bind:this={openingImg} />
         </div>
       </div>
     </div>
@@ -885,23 +842,23 @@
         {#each galleryModules as m}
           {#if m.type === 'tall'}
             <div class="swiper-slide gallery-module" style="width: calc(68vh * 3 / 4); height: 68vh">
-              <div class="gallery-shot" on:click={() => openLightbox(m.items[0])}>
-                <img src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
-              </div>
+              <button class="gallery-shot" type="button" on:click={() => openLightbox(m.items[0])}>
+                <img loading="lazy" decoding="async" src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
+              </button>
             </div>
           {:else if m.type === 'pair'}
             <div class="swiper-slide gallery-module gallery-pair" style="width: calc((68vh - 12px) / 2 * 4 / 3); height: 68vh">
               {#each m.items as idx}
-                <div class="gallery-shot" on:click={() => openLightbox(idx)}>
-                  <img src={gallery[idx].src} alt={gallery[idx].alt} />
-                </div>
+                <button class="gallery-shot" type="button" on:click={() => openLightbox(idx)}>
+                  <img loading="lazy" decoding="async" src={gallery[idx].src} alt={gallery[idx].alt} />
+                </button>
               {/each}
             </div>
           {:else}
             <div class="swiper-slide gallery-module" style="width: calc(68vh * 16 / 10); height: 68vh">
-              <div class="gallery-shot" on:click={() => openLightbox(m.items[0])}>
-                <img src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
-              </div>
+              <button class="gallery-shot" type="button" on:click={() => openLightbox(m.items[0])}>
+                <img loading="lazy" decoding="async" src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
+              </button>
             </div>
           {/if}
         {/each}
@@ -909,7 +866,7 @@
     </div>
   </section>
 
-  <section id="catalog" class="catalog wrap">
+  <section id="catalog" class="catalog wrap" bind:this={catalogEl}>
     <div class="row">
       <div class="col-4">
         <h2 class="section-title">Choose a home</h2>
@@ -918,7 +875,7 @@
             <p class="filter-label">Bedrooms</p>
             <div class="chips">
               {#each roomOptions as r}
-                <button type="button" class="chip" class:chip-on={rooms.indexOf(r) > -1} on:click={() => toggleRooms(r)}>
+                <button type="button" class="chip" class:chip-on={rooms.includes(r)} aria-pressed={rooms.includes(r)} on:click={() => toggleRooms(r)}>
                   {r === 0 ? 'Studio' : r}
                 </button>
               {/each}
@@ -928,29 +885,29 @@
           <div class="filter">
             <p class="filter-label">Area, m²</p>
             <div class="pair">
-              <input class="field" type="number" placeholder="from" bind:value={areaFrom} />
-              <input class="field" type="number" placeholder="to" bind:value={areaTo} />
+              <input class="field" type="number" placeholder="from" aria-label="Minimum area in square metres" bind:value={areaFrom} />
+              <input class="field" type="number" placeholder="to" aria-label="Maximum area in square metres" bind:value={areaTo} />
             </div>
           </div>
 
           <div class="filter">
             <p class="filter-label">Price, £</p>
             <div class="pair">
-              <input class="field" type="number" placeholder="from" bind:value={priceFrom} />
-              <input class="field" type="number" placeholder="to" bind:value={priceTo} />
+              <input class="field" type="number" placeholder="from" aria-label="Minimum price in pounds" bind:value={priceFrom} />
+              <input class="field" type="number" placeholder="to" aria-label="Maximum price in pounds" bind:value={priceTo} />
             </div>
           </div>
 
           <div class="filter">
             <p class="filter-label">Floor</p>
             <div class="pair">
-              <input class="field" type="number" placeholder="from" bind:value={floorFrom} />
-              <input class="field" type="number" placeholder="to" bind:value={floorTo} />
+              <input class="field" type="number" placeholder="from" aria-label="Minimum floor" bind:value={floorFrom} />
+              <input class="field" type="number" placeholder="to" aria-label="Maximum floor" bind:value={floorTo} />
             </div>
           </div>
 
           <div class="filter" style="margin-top: 28px">
-            <input class="field" type="text" placeholder="Home number, for example QS-1204" value={query} on:input={onSearch} />
+            <input class="field" type="text" placeholder="Home number, for example QS-1204" aria-label="Home number" bind:value={query} />
           </div>
 
           <div class="filter" style="margin-top: 8px">
@@ -965,26 +922,39 @@
         </div>
       </div>
       <div class="col-8">
-        <FlatList {groups} total={flats.length} {favorites} {config} onOpen={openFlat} onFavorite={toggleFavorite} />
+        {#if catalogueStatus === 'ready'}
+          <FlatList {groups} total={flats.length} activeId={activeFlat?.id} {favorites} {config} onOpen={openFlat} onFavorite={toggleFavorite} />
+        {:else if catalogueStatus === 'error'}
+          <p role="status">Homes could not load.</p>
+          <button type="button" class="btn btn-accent" on:click={loadCatalogue}>Try again</button>
+        {:else}
+          <p class="catalogue-loading" role="status">Loading homes…</p>
+        {/if}
       </div>
     </div>
   </section>
   <section id="location" class="location">
     <div class="location-map" bind:this={mapEl}></div>
+    {#if mapUnavailable}
+      <p class="map-message" role="status">The map is temporarily unavailable.</p>
+    {/if}
     <div class="location-card">
       <h2 class="location-title">Around the quay</h2>
       <ul class="location-list" style="margin-top: 28px">
         {#each places as place, i}
-          <li class="location-place" class:location-place-on={mapActive === i} on:click={() => flyToPlace(i)}>
-            <span class="location-name">{place.name}</span>
-            <span class="location-time">{place.distance}</span>
+          <li>
+            <button class="location-place" class:location-place-on={mapActive === i} type="button"
+              disabled={!mapReady} on:click={() => flyToPlace(i)}>
+              <span class="location-name">{place.name}</span>
+              <span class="location-time">{place.distance}</span>
+            </button>
           </li>
         {/each}
       </ul>
     </div>
   </section>
 
-  <section id="mortgage" class="mortgage wrap">
+  <section id="mortgage" class="mortgage wrap" bind:this={mortgageEl}>
     <div class="row">
       <div class="col-3 mortgage-side">
         <h2 class="section-title">Monthly payments</h2>
@@ -1048,7 +1018,7 @@
             </div>
           {/each}
           <div class="mortgage-photo">
-            <img src={interior1} alt="A kitchen with windows from floor to ceiling, looking into the courtyard birches" />
+            <img loading="lazy" decoding="async" src={interior1} alt="A kitchen with windows from floor to ceiling, looking into the courtyard birches" />
           </div>
         </div>
       </div>
@@ -1058,7 +1028,7 @@
   <section id="progress" class="progress-section">
     <div class="progress-panel">
       {#if construction.length}
-        <img class="progress-img progress-img-on" src={construction[construction.length - 1].photos[0]} />
+        <img loading="lazy" decoding="async" class="progress-img progress-img-on" src={construction[construction.length - 1].photos[0].replace(/\.png$/, '.webp')} alt="" />
       {/if}
       <div class="progress-shade"></div>
       <div class="progress-band">
@@ -1070,10 +1040,10 @@
     {#each construction as item, i}
       <div class="progress-panel">
         {#each item.photos as photo, n}
-          <img
+          <img loading="lazy" decoding="async"
             class="progress-img"
             class:progress-img-on={progressAir[i] ? n === 0 : n === 1}
-            src={photo}
+            src={photo.replace(/\.png$/, '.webp')}
             alt={monthTitle(item.month) + ', ' + (n === 0 ? 'from the air' : 'on the ground')}
           />
         {/each}
@@ -1091,12 +1061,12 @@
     {/each}
   </section>
 
-  <section id="news" class="news wrap">
+  <section id="news" class="news wrap" bind:this={newsEl}>
     <div class="row">
       <div class="col-5">
         <div class="news-photo">
           {#each news as item, i}
-            <img class:news-photo-on={i === newsActive} src={item.image} alt={item.title} />
+            <img loading="lazy" decoding="async" class:news-photo-on={i === newsActive} src={item.image.replace(/\.png$/, '.webp')} alt={item.title} />
           {/each}
         </div>
       </div>
@@ -1133,10 +1103,10 @@
         <div class="faq" style="margin-top: 36px">
           {#each faq as item, i}
             <div class="faq-item" class:faq-item-open={faqOpen === i}>
-              <div class="faq-q" on:click={() => toggleFaq(i)}>
+              <button class="faq-q" type="button" aria-expanded={faqOpen === i} on:click={() => toggleFaq(i)}>
                 <span>{item.q}</span>
-                <span class="faq-chevron"></span>
-              </div>
+                <span class="faq-chevron" aria-hidden="true"></span>
+              </button>
               {#if faqOpen === i}
                 <div class="faq-a" transition:slide={{ duration: 320 }}>{@html item.a}</div>
               {/if}
@@ -1153,10 +1123,10 @@
       <div class="offset-1 col-6">
         <div class="questions-pics">
           <div class="questions-tall">
-            <img src="/media/photos/interior-living.png" alt="A living room in Quayside looking out over the water" />
+            <img loading="lazy" decoding="async" src="/media/photos/interior-living.webp" alt="A living room in Quayside looking out over the water" />
           </div>
           <div class="questions-square">
-            <img src="/media/photos/facade-detail.png" />
+            <img loading="lazy" decoding="async" src="/media/photos/facade-detail.webp" alt="" />
           </div>
         </div>
       </div>
@@ -1164,7 +1134,7 @@
   </section>
 
   <section id="visit" class="visit">
-    <img class="visit-photo" src="/media/photos/dusk-promenade.png" alt="The promenade along the granite edge at dusk" />
+    <img loading="lazy" decoding="async" class="visit-photo" src="/media/photos/dusk-promenade.webp" alt="The promenade along the granite edge at dusk" />
     <div class="visit-card">
       <h2 class="visit-title">{visit.title || ''}</h2>
       <p class="visit-address" style="margin-top: 18px">{visit.address || ''}</p>
@@ -1189,7 +1159,7 @@
             <option value={option}>{option}</option>
           {/each}
         </select>
-        {#if visitSent}
+        {#if visitSent || visitMessage}
           <p class="visit-done">{visitMessage}</p>
         {:else}
           <p class="visit-note">{visit.note || ''}</p>
@@ -1201,7 +1171,7 @@
 
   <footer id="footer" class="footer">
     <div class="footer-photo">
-      <img src="/media/photos/cranes-dusk.png" />
+      <img loading="lazy" decoding="async" src="/media/photos/cranes-dusk.webp" alt="" />
     </div>
     <div class="footer-side">
       <a class="footer-mark" href="#hero">{title}</a>
@@ -1236,7 +1206,7 @@
 {/if}
 
 {#if activeFlat}
-  <FlatModal flat={activeFlat} {favorites} {config} onOpen={openFlat} onFavorite={toggleFavorite} />
+  <FlatModal flat={activeFlat} catalogue={flats} {favorites} {config} onOpen={openFlat} onFavorite={toggleFavorite} />
 {/if}
 
 {#if leadOpen}
@@ -1249,52 +1219,40 @@
 
 <style>
   .top {
-    z-index: 9999 !important;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9999;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: clamp(16px, 2.8vw, 40px);
     height: 84px;
     padding: 0 var(--margin);
     font-size: 15px;
-    transition: top 0.45s var(--ease-out);
-    will-change: top;
+    transition: transform 0.35s var(--ease-out), background-color 0.25s ease;
   }
 
-  .top-band {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 0%;
-    height: 100%;
+  .top-solid {
     background: var(--bg);
-    box-shadow: 0 20px 80px rgba(51, 50, 49, 0.02);
-    transition: width 0.7s var(--ease-in-out);
-    will-change: width;
-    z-index: -1;
+  }
+
+  .top-hidden:not(:focus-within) {
+    transform: translateY(-100%);
   }
 
   .top-logo {
     font-weight: 600;
     letter-spacing: -0.01em;
-    margin-right: 40px;
-    will-change: transform;
   }
 
   .top-nav {
     display: flex;
-    gap: 24px;
+    align-items: center;
+    gap: clamp(12px, 1.7vw, 24px);
   }
 
-  .top-nav a {
-    will-change: transform;
-  }
-
-  .top-call {
-    margin-left: 24px;
-  }
-
-  .top-btn {
-    font-size: 18px !important;
+  .top-toggle {
+    display: none;
   }
 
   .hero {
@@ -1305,23 +1263,32 @@
     position: relative;
     width: 100%;
     height: 100vh;
+    height: 100svh;
     overflow: hidden;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
     background: #c6c7c6;
   }
 
-  .hero-bg {
+  .hero-media,
+  .hero-media img {
     position: absolute;
-    top: 0;
-    left: -40px;
-    right: -40px;
-    height: calc(100% + 80px);
-    background-size: cover;
-    background-position: center;
-    filter: blur(24px);
-    transform: scale(1.08);
-    will-change: top, filter;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-media img {
+    object-fit: cover;
+  }
+
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .hero {
+      height: 210svh;
+    }
+
+    .hero-stage {
+      position: sticky;
+      top: 0;
+    }
   }
 
   .hero-video {
@@ -1366,7 +1333,6 @@
     display: grid;
     grid-template-rows: auto 1fr auto;
     font-size: var(--step-display);
-    visibility: hidden;
   }
 
   .hero-line {
@@ -1399,7 +1365,6 @@
     z-index: 3;
     top: 38%;
     left: var(--margin);
-    visibility: hidden;
     font-size: var(--step-body);
     line-height: 1.5;
   }
@@ -1438,20 +1403,11 @@
     object-fit: cover;
     object-position: 15% 50%;
     transition: opacity 0.9s var(--ease-soft);
-    animation: about-drift 26s ease-in-out infinite alternate;
     will-change: object-position, opacity;
   }
 
-  @keyframes about-drift {
-    from {
-      object-position: 15% 50%;
-    }
-    to {
-      object-position: 85% 50%;
-    }
-  }
-
   .about-paper {
+    max-width: 100%;
     position: absolute;
     top: 0;
     right: 0;
@@ -1504,8 +1460,14 @@
     line-height: 1.35;
   }
 
+  .about-film .ratio {
+    aspect-ratio: 16 / 9;
+  }
+
   .about-film iframe {
-    will-change: transform;
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .about-film-text {
@@ -1581,6 +1543,7 @@
   }
 
   .feature-photo {
+    max-width: 100%;
     overflow: hidden;
     background: var(--surface);
     clip-path: inset(0);
@@ -1627,12 +1590,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    width: 40%;
-    height: 76%;
+    width: 100%;
+    height: 100%;
     margin: auto;
     overflow: hidden;
     background: var(--ink);
-    will-change: width, height;
   }
 
   .opening-window img {
@@ -1670,11 +1632,13 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    will-change: transform, width;
+    max-width: 88vw;
   }
 
   .gallery-shot {
     position: relative;
+    padding: 0;
+    border: 0;
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -1682,6 +1646,11 @@
     background: var(--surface);
     transition: box-shadow 0.6s var(--ease-out);
     will-change: transform, box-shadow;
+  }
+
+  .gallery-shot:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
   }
 
   .gallery-shot:hover {
@@ -1709,6 +1678,10 @@
     background: var(--surface);
   }
 
+  .catalogue-loading {
+    min-height: 280px;
+  }
+
   .catalog-side {
     position: sticky;
     top: 112px;
@@ -1729,6 +1702,7 @@
 
   .chips {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -1767,12 +1741,13 @@
 
   .pair {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
 
   .field {
     display: block;
+    min-width: 0;
     width: 100%;
     height: 48px;
     padding: 0 14px;
@@ -1824,13 +1799,19 @@
   }
 
   .cookie {
-    position: relative;
-    z-index: 1;
+    position: fixed;
+    z-index: 10000;
+    right: var(--margin);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: var(--margin);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 24px;
-    height: 84px;
-    padding: 0 var(--margin);
+    gap: 8px 24px;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--margin));
+    padding: 12px 16px;
+    box-shadow: 0 4px 24px rgb(0 0 0 / 12%);
     background: #ffffff;
     color: #333333;
     font-family: 'Montserrat', Arial, sans-serif;
@@ -1887,7 +1868,6 @@
   .location {
     position: relative;
     height: 100vh;
-    min-width: 1200px;
     overflow: hidden;
     background: var(--surface);
   }
@@ -1932,8 +1912,22 @@
     list-style: none;
   }
 
+  .map-message {
+    position: absolute;
+    top: 16px;
+    right: var(--margin);
+    padding: 8px 12px;
+    background: var(--paper);
+  }
+
   .location-place {
     display: flex;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
     justify-content: space-between;
     gap: 16px;
     font-size: 15px;
@@ -1941,12 +1935,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .location-place {
+  .location-place:enabled {
     cursor: pointer;
-    transition: color 160ms ease;
   }
 
-  .location-place:hover .location-name,
+  .location-place:enabled:hover .location-name,
   .location-place-on .location-name {
     text-decoration: underline;
     text-underline-offset: 0.22em;
@@ -2011,7 +2004,6 @@
   }
 
   .mortgage {
-    min-width: 1200px;
     padding-top: 184px;
     padding-bottom: 184px;
   }
@@ -2139,7 +2131,7 @@
 
   .mortgage-list {
     column-count: 2;
-    column-gap: 64px;
+    column-gap: clamp(16px, 4vw, 64px);
     padding-top: 10px;
   }
 
@@ -2206,7 +2198,6 @@
 
   .progress-section {
     position: relative;
-    min-width: 1200px;
   }
 
   .progress-panel {
@@ -2242,9 +2233,8 @@
     width: 100%;
     height: 100%;
     background: #1e1d1c;
-    opacity: 0;
+    opacity: 0.18;
     pointer-events: none;
-    will-change: opacity;
   }
 
   .progress-band {
@@ -2254,8 +2244,8 @@
     right: 0;
     display: flex;
     align-items: center;
-    height: 90px;
-    margin-top: -45px;
+    min-height: 90px;
+    transform: translateY(-50%);
     padding: 0 var(--margin);
     background: rgba(30, 29, 28, 0.58);
     color: var(--paper);
@@ -2280,6 +2270,7 @@
 
   .progress-fact {
     flex: none;
+    max-width: 43%;
     font-size: 15px;
     text-align: right;
   }
@@ -2326,7 +2317,6 @@
   }
 
   .news {
-    min-width: 1200px;
     padding-top: 184px;
     padding-bottom: 184px;
   }
@@ -2412,7 +2402,6 @@
   }
 
   .questions {
-    min-width: 1200px;
     padding: 0 var(--margin);
     background: var(--field-1);
   }
@@ -2440,6 +2429,11 @@
 
   .faq-q {
     display: flex;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
     justify-content: space-between;
     align-items: center;
     gap: 24px;
@@ -2500,6 +2494,8 @@
 
   .questions-actions {
     display: flex;
+    flex-wrap: wrap;
+    row-gap: 8px;
     align-items: center;
     font-size: var(--step-body);
   }
@@ -2526,7 +2522,7 @@
 
   .questions-square {
     position: absolute;
-    left: -64px;
+    left: max(-64px, -5vw);
     bottom: 40px;
     width: 33.333%;
     overflow: hidden;
@@ -2535,8 +2531,8 @@
 
   .visit {
     position: relative;
-    height: 100vh;
-    min-width: 1200px;
+    min-height: 100vh;
+    padding: 108px max(var(--margin), 4.2vw) 40px;
     overflow: hidden;
     background: var(--ink);
   }
@@ -2552,10 +2548,9 @@
   }
 
   .visit-card {
-    position: absolute;
-    top: 108px;
-    right: 60px;
-    width: 380px;
+    position: relative;
+    width: min(380px, 100%);
+    margin-left: auto;
     padding: 32px 32px 0;
     background: var(--paper);
   }
@@ -2663,9 +2658,7 @@
   .footer {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    height: 100vh;
-    min-height: 760px;
-    min-width: 1200px;
+    min-height: max(760px, 100svh);
     background: var(--bg);
   }
 
@@ -2692,7 +2685,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    padding: 64px var(--margin) 32px 128px;
+    padding: 64px var(--margin) 32px clamp(32px, 9vw, 128px);
   }
 
   .footer-mark {
@@ -2731,7 +2724,8 @@
 
   .footer-info {
     display: flex;
-    gap: 64px;
+    flex-wrap: wrap;
+    gap: 16px clamp(16px, 4vw, 64px);
     font-size: 15px;
     line-height: 1.6;
   }
@@ -2749,12 +2743,14 @@
 
   .footer-legal {
     margin-top: auto;
+    padding-top: 24px;
     font-size: var(--step-small);
     line-height: 1.5;
     color: var(--muted);
   }
 
   .footer-chat {
+    min-height: 40px;
     margin-top: 20px;
   }
 
@@ -2772,5 +2768,287 @@
 
   :global(.cw-btn:hover) {
     background: var(--ink) !important;
+  }
+
+  @media (max-width: 1023px) {
+    .top {
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .top-toggle {
+      display: block;
+      padding: 8px 0 8px 16px;
+      border: 0;
+      background: transparent;
+      font-size: 17px;
+    }
+
+    .top-nav {
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      display: none;
+      max-height: calc(100svh - 64px);
+      overflow-y: auto;
+      padding: 8px var(--margin) 24px;
+      background: var(--bg);
+    }
+
+    .top-nav-open {
+      display: grid;
+      justify-items: start;
+      gap: 0;
+    }
+
+    .top-nav a {
+      padding-block: 8px;
+    }
+
+    .top-nav .top-btn {
+      margin-top: 8px;
+    }
+
+    .about,
+    .features,
+    .catalog,
+    .mortgage,
+    .news {
+      padding-block: 96px;
+    }
+
+    .features,
+    .about {
+      padding-bottom: 0;
+    }
+
+    .gallery {
+      padding-bottom: 96px;
+    }
+
+    .opening {
+      height: 65svh;
+      margin-bottom: 72px;
+    }
+
+    .opening-stage,
+    .opening-window {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .opening-window img {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    .location {
+      height: auto;
+    }
+
+    .location-map {
+      position: relative;
+      min-height: 360px;
+      height: 55svh;
+    }
+
+    .location-card {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      min-height: 0;
+      padding-inline: var(--margin);
+    }
+
+    .mortgage-side {
+      position: static;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero-line-1 {
+      padding-top: 75px;
+    }
+
+    .hero-line-2 {
+      justify-self: end;
+      padding: 0 var(--margin) 12px 0;
+      margin: 0;
+    }
+
+    .hero-copy {
+      top: 40%;
+      right: var(--margin);
+    }
+
+    .about,
+    .features,
+    .catalog,
+    .mortgage,
+    .news {
+      padding-block: 72px;
+    }
+
+    .features,
+    .about {
+      padding-bottom: 0;
+    }
+
+    .gallery {
+      padding-bottom: 72px;
+    }
+
+    .about-lead {
+      max-width: none;
+    }
+
+    .about-mosaic,
+    .about-film {
+      margin-top: 36px !important;
+    }
+
+    .about-mosaic > div,
+    .about-film > div,
+    .features > .row > div,
+    .feature-row > div,
+    .catalog > .row > div,
+    .mortgage > .row > div,
+    .news > .row > div,
+    .questions > .row > div {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .about-paper {
+      position: static;
+      width: auto !important;
+      margin-top: 12px;
+    }
+
+    .about-photo {
+      aspect-ratio: auto !important;
+    }
+
+    .about-photo img {
+      aspect-ratio: 16 / 10;
+      height: auto;
+    }
+
+    .about-film-title {
+      max-width: none;
+    }
+
+    .features-head {
+      position: static;
+      padding: 0;
+      margin-bottom: 32px;
+    }
+
+    .features-title {
+      white-space: normal;
+    }
+
+    .feature-row {
+      margin-bottom: 40px;
+      row-gap: 16px;
+    }
+
+    .feature-side {
+      justify-content: flex-start;
+    }
+
+    .catalog-side {
+      position: static;
+      margin-bottom: 32px;
+    }
+
+    .mortgage-list {
+      margin-top: 48px;
+      column-count: 1;
+    }
+
+    .mortgage-row-main {
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+
+    .progress-panel {
+      height: 76svh;
+    }
+
+    .progress-band {
+      display: grid;
+      gap: 4px;
+      padding-block: 12px;
+    }
+
+    .progress-month,
+    .progress-fact {
+      width: auto;
+      max-width: none;
+      text-align: left;
+    }
+
+    .news-photo {
+      position: relative;
+      top: 0;
+      aspect-ratio: 16 / 10;
+      margin-bottom: 24px;
+    }
+
+    .questions-side {
+      padding-block: 60px;
+    }
+
+    .questions-pics {
+      margin-top: 0;
+      padding-bottom: 48px;
+    }
+
+    .questions-square {
+      left: 0;
+      bottom: 24px;
+    }
+
+    .visit {
+      display: grid;
+      align-items: end;
+      padding: 160px var(--margin) 24px;
+    }
+
+    .visit-card {
+      margin-inline: auto;
+    }
+
+    .footer {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .footer-photo {
+      min-height: 45svh;
+    }
+
+    .footer-side {
+      padding: 40px var(--margin);
+    }
+
+    .footer-menu {
+      gap: 16px;
+    }
+
+    .footer-menu a {
+      font-size: 28px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .top,
+    .roll-strip {
+      transition: none;
+    }
   }
 </style>

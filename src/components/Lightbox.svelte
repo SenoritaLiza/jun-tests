@@ -1,5 +1,7 @@
 <script>
   import { onMount } from 'svelte';
+  import Swiper from 'swiper';
+  import { Keyboard, Navigation } from 'swiper/modules';
   import { uiStore } from '../lib/store.js';
 
   export let items = [];
@@ -8,6 +10,7 @@
   let el;
   let prevBtn;
   let nextBtn;
+  let closeButton;
   let swiper;
   let current = start;
 
@@ -23,36 +26,40 @@
   }
 
   onMount(() => {
+    const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
+    closeButton.focus();
     window.addEventListener('keydown', onKey);
 
-    uiStore.subscribe((s) => {
-      if (swiper && s.lightboxIndex > -1) swiper.slideToLoop(s.lightboxIndex, 0);
+    swiper = new Swiper(el, {
+      modules: [Keyboard, Navigation],
+      loop: true,
+      initialSlide: start,
+      speed: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400,
+      spaceBetween: 32,
+      grabCursor: true,
+      keyboard: { enabled: true },
+      navigation: { prevEl: prevBtn, nextEl: nextBtn },
+      on: {
+        slideChange() {
+          current = this.realIndex;
+        },
+      },
     });
 
-    try {
-      swiper = new Swiper(el, {
-        loop: true,
-        initialSlide: start,
-        speed: 700,
-        spaceBetween: 32,
-        grabCursor: true,
-        keyboard: { enabled: true },
-        navigation: { prevEl: prevBtn, nextEl: nextBtn },
-        on: {
-          slideChange() {
-            current = this.realIndex;
-          },
-        },
-      });
-    } catch (e) {}
+    return () => {
+      swiper.destroy();
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+      previousFocus?.focus({ preventScroll: true });
+    };
   });
 </script>
 
 <div class="lightbox" role="dialog" aria-modal="true" aria-label="The quay in pictures">
   <div class="lightbox-ambient" style="background-image: url({active.src})"></div>
 
-  <button class="lightbox-close" type="button" on:click={close} style="top: 24px; right: 32px">
+  <button class="lightbox-close" type="button" bind:this={closeButton} on:click={close} style="top: 24px; right: 32px">
     Close <i class="fa-solid fa-xmark"></i>
   </button>
 
@@ -60,7 +67,7 @@
     <div class="swiper-wrapper">
       {#each items as item}
         <div class="swiper-slide lightbox-slide">
-          <img src={item.src} alt={item.alt} />
+          <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
         </div>
       {/each}
     </div>
@@ -191,6 +198,19 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .lightbox-bar {
+      flex-direction: column;
+      justify-content: center;
+      height: auto;
+    }
+
+    .lightbox-nav {
+      position: static;
+      transform: none;
     }
   }
 </style>

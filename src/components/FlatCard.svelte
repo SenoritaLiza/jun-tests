@@ -2,6 +2,7 @@
   import FlatActions from './FlatActions.svelte';
 
   export let flat;
+  export let current = false;
   export let favorites = [];
   export let config = {};
   export let onOpen = () => {};
@@ -16,10 +17,11 @@
   $: status = statuses[flat.status] || '';
 </script>
 
-<div class="flat" class:flat-off={status} class:flat-current={flat.current} on:click={() => onOpen(flat)}>
+<div class="flat" class:flat-off={status} class:flat-current={current}>
   <div class="flat-main">
     <p class="flat-title">
-      {title}
+      <button class="flat-open" type="button" aria-label={'Home ' + flat.id + ', ' + title}
+        on:click={() => onOpen(flat)}>{title}</button>
     </p>
     <p class="flat-note">
       {note}
@@ -44,7 +46,6 @@
     padding: 8px 8px 9px 20px;
     cursor: pointer;
     transition: background-color 180ms ease;
-    will-change: transform, background-color;
   }
 
   .flat:hover,
@@ -87,5 +88,55 @@
 
   .flat :global(.flat-actions) {
     margin-top: -6px;
+  }
+
+  .flat-open {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    text-align: left;
+  }
+
+  .flat-open::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .flat :global(.flat-actions) {
+    position: relative;
+  }
+
+  @media (max-width: 1023px) {
+    .flat {
+      margin: 0;
+      padding-inline: 0;
+    }
+
+    .flat-side {
+      padding-left: 8px;
+      font-size: var(--step-small);
+    }
+  }
+
+  @media (max-width: 479px) {
+    .flat {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 8px;
+    }
+
+    .flat-side {
+      grid-column: 1;
+      padding-left: 0;
+      text-align: left;
+    }
+
+    .flat :global(.flat-actions) {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      margin-inline: 0;
+    }
   }
 </style>

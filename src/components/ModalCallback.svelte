@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { getJSONSync } from '../lib/api.js';
+  import { getJSON } from '../lib/api.js';
   import { uiStore } from '../lib/store.js';
 
   export let texts = {};
@@ -10,6 +10,8 @@
   let phone = '';
   let sent = false;
   let message = '';
+  let pending = false;
+  let closeButton;
 
   $: fields = texts.fields || {};
 
@@ -18,11 +20,21 @@
     uiStore.update((s) => ({ ...s, callbackOpen: false }));
   }
 
-  function submit() {
-    const res = getJSONSync('/api/lead.json');
-    window.appState.user = { name, phone };
-    sent = res.ok;
-    message = res.message || texts.success;
+  async function submit() {
+    if (pending) return;
+
+    pending = true;
+    try {
+      const res = await getJSON('/api/lead.json');
+      window.appState.user = { name, phone };
+      sent = res.ok;
+      message = res.message || texts.success;
+    } catch {
+      sent = false;
+      message = 'Could not send your request. Please try again.';
+    } finally {
+      pending = false;
+    }
   }
 
   function onKey(e) {
@@ -30,14 +42,22 @@
   }
 
   onMount(() => {
+    const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
+    closeButton.focus();
     window.addEventListener('keydown', onKey);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+      previousFocus?.focus({ preventScroll: true });
+    };
   });
 </script>
 
 <div class="popup" on:click|self={close}>
   <div class="popup-box" role="dialog" aria-modal="true" aria-label={texts.title}>
-    <button class="popup-close" type="button" on:click={close} style="top: 22px; right: 28px">
+    <button class="popup-close" type="button" bind:this={closeButton} on:click={close} style="top: 22px; right: 28px">
       Close <i class="fa-solid fa-xmark"></i>
     </button>
 
@@ -49,11 +69,11 @@
     <form class="popup-form" on:submit|preventDefault={submit} style="margin-top: 32px">
       <input class="popup-field" type="text" name="name" placeholder={fields.name} bind:value={name} />
       <input class="popup-field" type="tel" name="phone" placeholder={fields.phone} bind:value={phone} />
-      <button class="btn btn-accent popup-btn" type="submit">{texts.button || ''}</button>
+      <button class="btn btn-accent popup-btn" type="submit" disabled={pending}>{texts.button || ''}</button>
     </form>
 
-    {#if sent}
-      <p class="popup-done">{message}</p>
+    {#if sent || message}
+      <p class="popup-done" role="status">{message}</p>
     {/if}
   </div>
 </div>
@@ -66,7 +86,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 32px;
+    padding: clamp(12px, 4vw, 32px);
     background: rgba(51, 50, 49, 0.72);
     animation: popup-in 0.35s var(--ease-out);
     will-change: opacity;
@@ -75,7 +95,9 @@
   .popup-box {
     position: relative;
     width: 420px;
-    padding: 64px 40px 40px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 64px clamp(20px, 5vw, 40px) 40px;
     background: var(--paper);
     animation: popup-up 0.5s var(--ease-out);
     will-change: transform, opacity;

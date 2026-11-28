@@ -1,35 +1,48 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { getJSON } from '../lib/api.js';
   import { uiStore } from '../lib/store.js';
   import FlatCardCompact from './FlatCardCompact.svelte';
 
   export let flat;
+  export let catalogue;
   export let favorites = [];
   export let config = {};
   export let onOpen = () => {};
   export let onFavorite = () => {};
 
   let detail = {};
-  let similar = [];
+  let detailError = false;
+  let detailRequest;
+  let closeButton;
 
   $: item = { ...detail, ...flat };
   $: bedrooms = item.rooms === 0 ? 'Studio' : item.rooms;
   $: balcony = item.balcony === 'no balcony' ? 'No' : (item.balcony || '').replace(/^balcony /, '').replace(/^./, (c) => c.toUpperCase());
-  $: if (flat) load(flat);
+  $: if (flat?.id) load(flat.id);
+  $: similarIds = new Set(detail.similar || []);
+  $: similar = catalogue.filter(({ id }) => similarIds.has(id));
 
   function money(v) {
     return '£' + Number(v || 0).toLocaleString('en-GB');
   }
 
-  function load(f) {
-    getJSON('/api/flats/' + f.id + '.json').then((data) => {
-      detail = data;
-      getJSON('/api/flats.json').then((list) => {
-        similar = list.filter((x) => data.similar.indexOf(x.id) > -1);
-      });
-    });
+  async function load(id) {
+    detailRequest?.abort();
+    const request = new AbortController();
+    detailRequest = request;
+    detail = {};
+    detailError = false;
+
+    try {
+      const data = await getJSON(`/api/flats/${id}.json`, { signal: request.signal });
+      if (!request.signal.aborted) detail = data;
+    } catch {
+      if (!request.signal.aborted) detailError = true;
+    }
   }
+
+  onDestroy(() => detailRequest?.abort());
 
   function close() {
     document.body.style.overflow = '';
@@ -46,14 +59,22 @@
   }
 
   onMount(() => {
+    const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
+    closeButton.focus();
     window.addEventListener('keydown', onKey);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+      previousFocus?.focus({ preventScroll: true });
+    };
   });
 </script>
 
 <div class="flat-modal" on:click|self={close}>
   <div class="flat-modal-box" role="dialog" aria-modal="true" aria-label={'Home ' + item.id}>
-    <button class="flat-modal-close" type="button" on:click={close} style="top: 22px; right: 28px">
+    <button class="flat-modal-close" type="button" bind:this={closeButton} on:click={close} style="top: 22px; right: 28px">
       Close <i class="fa-solid fa-xmark"></i>
     </button>
 
@@ -66,6 +87,9 @@
     <div class="flat-modal-info">
       <h2 class="flat-modal-title">Home {item.id}</h2>
 
+      {#if detailError}
+        <p role="status">Details could not load. <button type="button" on:click={() => load(flat.id)}>Try again</button></p>
+      {/if}
       <dl class="flat-modal-rows" style="margin-top: 36px">
         <div><dt>Building</dt><dd>{item.building}</dd></div>
         <div><dt>Floor</dt><dd>{item.floor} of {item.floorsTotal}</dd></div>
@@ -83,7 +107,9 @@
 
       <div class="flat-modal-actions" style="margin-top: 36px">
         <button class="btn btn-accent" type="button" on:click={book}>Book a viewing</button>
-        <a class="link-line" href={detail.planImage} download style="margin-left: 28px">Download the plan</a>
+        {#if detail.planImage}
+          <a class="link-line" href={detail.planImage} download>Download the plan</a>
+        {/if}
       </div>
 
       <h3 class="flat-modal-similar" style="margin-top: 56px">Similar homes</h3>
@@ -188,7 +214,9 @@
 
   .flat-modal-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 8px 28px;
   }
 
   .flat-modal-similar {
@@ -208,6 +236,28 @@
     from {
       opacity: 0;
       transform: translateY(24px);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .flat-modal {
+      padding: 12px;
+    }
+
+    .flat-modal-box {
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .flat-modal-plan {
+      height: 32svh;
+      padding: 48px 20px 12px;
+    }
+
+    .flat-modal-info {
+      padding: 24px 16px 32px;
+      overflow-y: visible;
     }
   }
 </style>

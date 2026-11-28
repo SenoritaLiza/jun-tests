@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home</title>
+  <title>Larch Quay</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800;900" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.js"></script>
-  <script src="/vendor/analytics.js"></script>
-  <script src="/vendor/chat-widget.js"></script>
+  <link rel="preload" as="fetch" href="/api/config.json" crossorigin>
+  <link rel="preload" as="fetch" href="/api/sections.json" crossorigin>
+  <link rel="preload" as="image" href="/media/gallery/hero-mobile.webp" media="(max-width: 767px)">
+  <link rel="preload" as="image" href="/media/gallery/hero-desktop.webp" media="(min-width: 768px)">
+  <script defer src="/vendor/analytics.js"></script>
+  <script defer src="/vendor/chat-widget.js"></script>
 </head>
 <body>
   <div id="app"></div>

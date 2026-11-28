@@ -3,26 +3,46 @@
 
   export let groups = [];
   export let total = 0;
+  export let activeId;
   export let favorites = [];
   export let config = {};
   export let onOpen = () => {};
   export let onFavorite = () => {};
+
+  const pageSize = 12;
+  let limitByBuilding = {};
+  $: resultCount = groups.reduce((count, group) => count + group.flats.length, 0);
+
+  function showMore(name) {
+    limitByBuilding = { ...limitByBuilding, [name]: (limitByBuilding[name] ?? pageSize) + pageSize };
+  }
 </script>
 
-<div class="sheet" style="width: 760px">
+<div class="sheet">
   <p class="sheet-note">
     {total} homes in four buildings. Three- and four-bedroom homes include a parking space.
   </p>
 
-  {#each groups as group}
+  <p class="visually-hidden" role="status">{resultCount} matching homes.</p>
+  {#if !resultCount}
+    <p class="sheet-empty">No homes match your filters.</p>
+  {/if}
+
+  {#each groups as group (group.name)}
+    {@const limit = limitByBuilding[group.name] ?? pageSize}
     {#if group.flats.length}
       <div class="sheet-group">
         <h3 class="sheet-group-title">{group.title}</h3>
         <div class="sheet-items">
-          {#each group.flats as flat}
-            <FlatCard {flat} {favorites} {config} {onOpen} {onFavorite} />
+          {#each group.flats.slice(0, limit) as flat (flat.id)}
+            <FlatCard {flat} current={flat.id === activeId} {favorites} {config} {onOpen} {onFavorite} />
           {/each}
         </div>
+        {#if group.flats.length > limit}
+          <button type="button" class="sheet-more" on:click={() => showMore(group.name)}>
+            Show more homes in {group.name}
+          </button>
+        {/if}
       </div>
     {/if}
   {/each}
@@ -36,10 +56,10 @@
 <style>
   .sheet {
     position: relative;
+    width: min(100%, 760px);
     margin: 0 0 0 auto;
     padding: 72px 64px 76px;
     background: var(--paper);
-    will-change: transform;
   }
 
   .sheet::before,
@@ -94,5 +114,35 @@
     font-size: var(--step-body);
     line-height: 1.6;
     text-align: center;
+  }
+
+  .sheet-more {
+    margin-top: 14px;
+    border: 0;
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sheet-empty {
+    padding-top: 24px;
+    text-align: center;
+  }
+
+  @media (max-width: 1023px) {
+    .sheet {
+      padding: 32px 24px;
+    }
+
+    .sheet-group,
+    .sheet-end {
+      margin-top: 32px !important;
+    }
+  }
+
+  @media (max-width: 479px) {
+    .sheet {
+      padding-inline: 16px;
+    }
   }
 </style>

@@ -16,11 +16,12 @@
   $: status = statuses[flat.status] || '';
 </script>
 
-<div class="flat flat-compact" class:flat-off={status} on:click={() => onOpen(flat)}>
+<div class="flat flat-compact" class:flat-off={status}>
   <img class="flat-plan" src={'/media/plans/' + flat.planType + '.png'} alt="" />
   <div class="flat-main">
     <p class="flat-title">
-      {title}
+      <button class="flat-open" type="button" aria-label={'Home ' + flat.id + ', ' + title}
+        on:click={() => onOpen(flat)}>{title}</button>
     </p>
     <p class="flat-note">
       {note}
@@ -45,7 +46,6 @@
     padding: 10px 16px;
     cursor: pointer;
     transition: background-color 180ms ease;
-    will-change: transform, background-color;
   }
 
   .flat:hover {
@@ -91,5 +91,59 @@
   .flat-off .flat-title,
   .flat-off .flat-status {
     color: var(--muted);
+  }
+
+  .flat-open {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    text-align: left;
+  }
+
+  .flat-open::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .flat :global(.flat-actions) {
+    position: relative;
+  }
+
+  @media (max-width: 1023px) {
+    .flat {
+      margin: 0;
+      padding-inline: 0;
+    }
+
+    .flat-side {
+      padding-left: 8px;
+      font-size: var(--step-small);
+    }
+  }
+
+  @media (max-width: 479px) {
+    .flat {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 8px;
+    }
+
+    .flat-plan {
+      display: none;
+    }
+
+    .flat-side {
+      grid-column: 1;
+      padding-left: 0;
+      text-align: left;
+    }
+
+    .flat :global(.flat-actions) {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      margin-inline: 0;
+    }
   }
 </style>

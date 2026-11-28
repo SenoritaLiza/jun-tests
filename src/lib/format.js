@@ -1,25 +1,32 @@
-import moment from 'moment';
-import dayjs from 'dayjs';
-import _ from 'lodash';
-import { round } from 'lodash-es';
+const longDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+});
+const shortDate = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
+});
+const longMonth = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const wholeNumber = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
 export function newsDate(value) {
-  moment.locale('en');
-  return moment(value).format('D MMMM YYYY');
+  return longDate.format(new Date(value));
+}
+
+export function updatedDate(value) {
+  return value ? newsDate(value) + ' (' + shortDate.format(new Date(value)).replaceAll('/', '.') + ')' : '';
 }
 
 export function monthTitle(value) {
-  return dayjs(value + '-01').format('MMMM YYYY');
+  return longMonth.format(new Date(value + '-01'));
 }
 
 export function pounds(value) {
-  return '£' + _.round(value).toLocaleString('en-GB');
+  return '£' + wholeNumber.format(value);
 }
 
 export function perMonth(value) {
-  return '£' + round(value).toLocaleString('en-GB') + ' a month';
+  return pounds(value) + ' a month';
 }
 
 export function area(value) {
-  return _.toNumber(value).toFixed(1) + ' m²';
+  return Number(value).toFixed(1) + ' m²';
 }
