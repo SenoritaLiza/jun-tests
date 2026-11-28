@@ -112,7 +112,7 @@
 {"id":"QS-1206","building":"Quayside","floor":12,"rooms":2,"area":58,"price":395000,"status":"reserved","aspect":"Water side","planType":"plan-05","description":"Water side, no balcony"},
 {"id":"QS-1207","building":"Quayside","floor":12,"rooms":1,"area":53.5,"price":374500,"status":"free","aspect":"North-east corner","planType":"plan-04","description":"North-east corner, balcony over the water"},
 {"id":"QS-1208","building":"Quayside","floor":12,"rooms":1,"area":52.6,"price":352500,"status":"free","aspect":"North-west corner","planType":"plan-04","description":"North-west corner, balcony over the water"},
-{"id":"QS-1209","building":"Quayside","floor":12,"rooms":2,"area":58.1,"price":389000,"status":"free","aspect":"Water side","planType":"plan-05","description":"Water side, no balcony"},
+{"id":"QS-1209","building":"Quayside","floor":12,"rooms":2,"area":58.1,"price":389000,"status":"free","aspect":"Water side","planType":null,"description":"Water side, no balcony"},
 {"id":"QS-1301","building":"Quayside","floor":13,"rooms":2,"area":74.3,"price":485000,"status":"free","aspect":"Water side","planType":"plan-06","description":"Water side, balcony over the water"},
 {"id":"QS-1302","building":"Quayside","floor":13,"rooms":2,"area":63.9,"price":442500,"status":"free","aspect":"Water side","planType":"plan-05","description":"Water side, balcony over the water"},
 {"id":"QS-1303","building":"Quayside","floor":13,"rooms":1,"area":54.9,"price":361000,"status":"free","aspect":"Courtyard side","planType":"plan-04","description":"Courtyard side, balcony over the courtyard"},

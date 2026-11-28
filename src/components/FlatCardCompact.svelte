@@ -17,7 +17,9 @@
 </script>
 
 <div class="flat flat-compact" class:flat-off={status}>
-  <img class="flat-plan" src={'/media/plans/' + flat.planType + '.png'} alt="" />
+  {#if flat.planType}
+    <img class="flat-plan" src={'/media/plans/' + flat.planType + '.png'} alt="" />
+  {/if}
   <div class="flat-main">
     <p class="flat-title">
       <button class="flat-open" type="button" aria-label={'Home ' + flat.id + ', ' + title}

@@ -17,6 +17,7 @@
   let closeButton;
 
   $: item = { ...detail, ...flat };
+  $: planImage = detail.planImage === undefined && flat.planType === null ? null : detail.planImage;
   $: bedrooms = item.rooms === 0 ? 'Studio' : item.rooms;
   $: balcony = item.balcony === 'no balcony' ? 'No' : (item.balcony || '').replace(/^balcony /, '').replace(/^./, (c) => c.toUpperCase());
   $: if (flat?.id) load(flat.id);
@@ -73,19 +74,24 @@
 </script>
 
 <div class="flat-modal" on:click|self={close}>
-  <div class="flat-modal-box" role="dialog" aria-modal="true" aria-label={'Home ' + item.id}>
+  <div class="flat-modal-box" class:flat-modal-no-plan={planImage === null} role="dialog" aria-modal="true" aria-label={'Home ' + item.id}>
     <button class="flat-modal-close" type="button" bind:this={closeButton} on:click={close} style="top: 22px; right: 28px">
       Close <i class="fa-solid fa-xmark"></i>
     </button>
 
-    <div class="flat-modal-plan">
-      {#if detail.planImage}
-        <img src={detail.planImage} alt={'Plan of home ' + item.id} />
-      {/if}
-    </div>
+    {#if planImage !== null}
+      <div class="flat-modal-plan">
+        {#if planImage}
+          <img src={planImage} alt={'Plan of home ' + item.id} />
+        {/if}
+      </div>
+    {/if}
 
     <div class="flat-modal-info">
       <h2 class="flat-modal-title">Home {item.id}</h2>
+      {#if planImage === null}
+        <p class="flat-modal-plan-note">Floor plan unavailable for this home.</p>
+      {/if}
 
       {#if detailError}
         <p role="status">Details could not load. <button type="button" on:click={() => load(flat.id)}>Try again</button></p>
@@ -107,8 +113,8 @@
 
       <div class="flat-modal-actions" style="margin-top: 36px">
         <button class="btn btn-accent" type="button" on:click={book}>Book a viewing</button>
-        {#if detail.planImage}
-          <a class="link-line" href={detail.planImage} download>Download the plan</a>
+        {#if planImage}
+          <a class="link-line" href={planImage} download>Download the plan</a>
         {/if}
       </div>
 
@@ -174,6 +180,20 @@
     justify-content: center;
     padding: 64px 56px;
     background: var(--paper);
+  }
+
+  .flat-modal-no-plan {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+  }
+
+  .flat-modal-no-plan .flat-modal-info {
+    padding: 64px clamp(16px, 4vw, 48px) 32px;
+  }
+
+  .flat-modal-plan-note {
+    margin-top: 12px !important;
+    color: var(--muted);
   }
 
   .flat-modal-plan img {
