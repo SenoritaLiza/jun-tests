@@ -118,7 +118,7 @@
   let catalogEl;
   let mortgageEl;
   let disposed = false;
-  let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+  let favorites = readFavorites();
   let activeFlat = null;
   let groups = [];
   let rooms = [];
@@ -253,6 +253,15 @@
 
   function openFlat(flat) {
     uiStore.update((s) => ({ ...s, modalOpen: true, activeFlat: flat }));
+  }
+
+  function readFavorites() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('favorites') ?? '[]');
+      return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   function toggleFavorite(id) {
