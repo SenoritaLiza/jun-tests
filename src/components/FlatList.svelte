@@ -10,47 +10,66 @@
   export let onFavorite = () => {};
 
   const pageSize = 12;
-  let limitByBuilding = {};
-  $: resultCount = groups.reduce((count, group) => count + group.flats.length, 0);
+  let visibleLimit = pageSize;
 
-  function showMore(name) {
-    limitByBuilding = { ...limitByBuilding, [name]: (limitByBuilding[name] ?? pageSize) + pageSize };
+  $: if (groups) visibleLimit = pageSize;
+  $: resultCount = groups.reduce((count, group) => count + group.flats.length, 0);
+  $: visibleGroups = takeHomes(groups, visibleLimit);
+
+  function takeHomes(buildings, limit) {
+    let remaining = limit;
+    const visible = [];
+
+    for (const building of buildings) {
+      if (remaining <= 0) break;
+
+      const flats = building.flats.slice(0, remaining);
+      if (flats.length) visible.push({ ...building, flats });
+      remaining -= flats.length;
+    }
+
+    return visible;
   }
 </script>
 
-<div class="sheet">
-  <p class="sheet-note">
-    {total} homes in four buildings. Three- and four-bedroom homes include a parking space.
-  </p>
+<div class="catalogue-results">
+  <div class="sheet">
+    <p class="sheet-note">
+      {total} homes in four buildings. Three- and four-bedroom homes include a parking space.
+    </p>
 
-  <p class="visually-hidden" role="status">{resultCount} matching homes.</p>
-  {#if !resultCount}
-    <p class="sheet-empty">No homes match your filters.</p>
-  {/if}
+    <p class="visually-hidden" role="status">{resultCount} matching homes.</p>
+    {#if !resultCount}
+      <p class="sheet-empty">No homes match your filters.</p>
+    {/if}
 
-  {#each groups as group (group.name)}
-    {@const limit = limitByBuilding[group.name] ?? pageSize}
-    {#if group.flats.length}
+    {#each visibleGroups as group (group.name)}
       <div class="sheet-group">
         <h3 class="sheet-group-title">{group.title}</h3>
         <div class="sheet-items">
-          {#each group.flats.slice(0, limit) as flat (flat.id)}
+          {#each group.flats as flat (flat.id)}
             <FlatCard {flat} current={flat.id === activeId} {favorites} {config} {onOpen} {onFavorite} />
           {/each}
         </div>
-        {#if group.flats.length > limit}
-          <button type="button" class="sheet-more" on:click={() => showMore(group.name)}>
-            Show more homes in {group.name}
-          </button>
-        {/if}
       </div>
-    {/if}
-  {/each}
+    {/each}
 
-  <p class="sheet-end">
-    Sales office open daily, 10:00 to 19:00<br />
-    {config.address || '1 Crane Walk, Larch Quay'}
-  </p>
+    {#if resultCount > visibleLimit}
+      <button type="button" class="btn btn-accent sheet-more-desktop" on:click={() => (visibleLimit = resultCount)}>
+        Show all {resultCount} homes
+      </button>
+    {/if}
+    <p class="sheet-end">
+      Sales office open daily, 10:00 to 19:00<br />
+      {config.address || '1 Crane Walk, Larch Quay'}
+    </p>
+  </div>
+
+  {#if resultCount > visibleLimit}
+    <button type="button" class="btn btn-accent sheet-more-phone" on:click={() => (visibleLimit = resultCount)}>
+      Show all {resultCount} homes
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -116,12 +135,15 @@
     text-align: center;
   }
 
-  .sheet-more {
-    margin-top: 14px;
-    border: 0;
-    background: transparent;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .sheet-more-desktop {
+    display: flex !important;
+    width: max-content;
+    max-width: 100%;
+    margin: 40px auto 0;
+  }
+
+  .sheet-more-phone {
+    display: none !important;
   }
 
   .sheet-empty {
@@ -140,9 +162,33 @@
     }
   }
 
-  @media (max-width: 479px) {
+  @media (max-width: 767px) {
     .sheet {
-      padding-inline: 16px;
+      padding: 28px clamp(16px, 5vw, 24px);
+    }
+
+    .sheet-note {
+      font-size: 16px;
+    }
+
+    .sheet-group-title {
+      margin-bottom: 32px !important;
+      font-size: 22px !important;
+    }
+
+    .sheet-end {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .sheet-more-desktop {
+      display: none !important;
+    }
+
+    .sheet-more-phone {
+      display: flex !important;
+      width: 100%;
+      margin-top: 32px;
     }
   }
 </style>

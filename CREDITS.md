@@ -24,3 +24,7 @@ Drawn for this project.
 ## Fonts
 
 - Newsreader, Montserrat, Open Sans and Playfair Display via Google Fonts (SIL Open Font License).
+
+## Map previews
+
+- Around the quay previews were rendered from [OpenFreeMap](https://openfreemap.org/) with [OpenMapTiles](https://openmaptiles.org/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

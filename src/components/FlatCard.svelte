@@ -119,24 +119,36 @@
     }
   }
 
-  @media (max-width: 479px) {
+  @media (max-width: 767px) {
     .flat {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto 25px;
       align-items: start;
-      column-gap: 8px;
+      gap: 6px;
+      padding-block: 7px;
+    }
+
+    .flat-title,
+    .flat-side {
+      font-size: 15px;
+      line-height: 1.35;
     }
 
     .flat-side {
-      grid-column: 1;
       padding-left: 0;
-      text-align: left;
+    }
+
+    .flat-note {
+      font-size: 14px;
     }
 
     .flat :global(.flat-actions) {
-      grid-column: 2;
-      grid-row: 1 / 3;
-      margin-inline: 0;
+      margin: -5px 0 0;
+    }
+
+    .flat :global(.fav) {
+      width: 25px;
+      height: 30px;
     }
   }
 </style>

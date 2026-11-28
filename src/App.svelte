@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Swiper from 'swiper';
   import { FreeMode } from 'swiper/modules';
   import 'swiper/css';
@@ -65,11 +65,11 @@
 
   const featurePhotos = [
     { src: '/media/gallery/render-08.webp', alt: 'The pier with the water tram' },
-    { src: '/media/gallery/render-02.webp', alt: 'The cranes lit at dusk' },
+    { src: '/media/photos/crane-dusk.webp', alt: 'The cranes lit at dusk' },
     { src: '/media/gallery/render-06.webp', alt: 'The arched windows of the Larch Store' },
     { src: '/media/gallery/render-03.webp', alt: 'The courtyard with young birches' },
     { src: '/media/gallery/render-05.webp', alt: 'A living room in Quayside with windows from floor to ceiling' },
-    { src: '/media/gallery/render-04.webp', alt: 'The water along the granite edge' },
+    { src: '/media/photos/water-pilings.webp', alt: 'The water and pilings along the granite edge' },
     { src: interior2, alt: 'Larch boards on a facade, amber turning silver' },
   ];
   const photoSizes = [
@@ -99,6 +99,21 @@
     { type: 'wide', items: [7] },
     { type: 'tall', items: [8] },
   ];
+
+  const phoneGalleryModules = [
+    { type: 'tall', items: [8] },
+    { type: 'pair', items: [2, 5] },
+    { type: 'wide', items: [3] },
+    { type: 'tall', items: [0] },
+    { type: 'pair', items: [1, 4] },
+    { type: 'tall', items: [6] },
+    { type: 'wide', items: [7] },
+  ];
+  const galleryWidths = {
+    tall: 'calc(68vh * 3 / 4)',
+    pair: 'calc((68vh - 12px) / 2 * 4 / 3)',
+    wide: 'calc(68vh * 16 / 10)',
+  };
 
   const buildings = [
     { name: 'Quayside', title: 'Quayside, 21 floors, keys in Q4 2027' },
@@ -155,6 +170,8 @@
     window.appState.filters = { rooms, areaFrom, areaTo, priceFrom, priceTo, floorFrom, floorTo, query, sort };
   }
 
+  $: resultCount = groups.reduce((count, group) => count + group.flats.length, 0);
+  $: resultLabel = resultCount === 1 ? '1 home' : resultCount + ' homes';
   $: window.appState.favorites = favorites;
 
   async function loadCatalogue() {
@@ -182,6 +199,7 @@
 
   let heroEl;
   let heroVideo;
+  let heroPosterScale = 1;
   let videoEnabled = false;
   let videoReady = false;
   let lastSeek = -Infinity;
@@ -190,7 +208,17 @@
   let headerHidden = false;
   let headerSolid = false;
   let menuOpen = false;
+  const quayVideo = '/media/hero-720.mp4';
+  let filmOpen = false;
+  let filmPlayer;
+  let filterDialog;
   let menuToggle;
+
+  async function openFilm() {
+    filmOpen = true;
+    await tick();
+    filmPlayer?.focus({ preventScroll: true });
+  }
 
   function closeMenuOnEscape(event) {
     if (event.key === 'Escape' && menuOpen) {
@@ -201,11 +229,16 @@
   let galleryEl;
   let gallerySwiper;
   let openingEl;
+  let mobileOpeningProgress = 0;
   let openingWindow;
   let openingImg;
   let lightboxIndex = -1;
 
   const canScrubVideo = window.matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)');
+  const mobileMotion = window.matchMedia('(width < 1024px) and (prefers-reduced-motion: no-preference)');
+  const phoneViewport = window.matchMedia('(max-width: 767px)');
+  let phoneLayout = phoneViewport.matches;
+  $: shownGallery = phoneLayout ? phoneGalleryModules : galleryModules;
 
   function onScroll(time) {
     nextFrame = 0;
@@ -219,7 +252,17 @@
     headerSolid = y > 48;
     lastY = y;
 
-    const scrollRange = heroEl.offsetHeight - viewport;
+    if (mobileMotion.matches) {
+      if (heroEnd > 0) {
+        const progress = Math.max(0, Math.min(y / (viewport * 0.55), 1));
+        heroPosterScale = 1 + 0.24 * progress;
+      }
+
+      const openingTop = (phoneLayout ? galleryEl : openingEl).getBoundingClientRect().top;
+      mobileOpeningProgress = Math.max(0, Math.min((viewport * 0.35 - openingTop) / (viewport * 0.75), 1));
+    }
+
+    const scrollRange = canScrubVideo.matches ? heroEl.offsetHeight - viewport : 0;
     if (scrollRange > 0 && y > 2 && heroEnd > 0 && canScrubVideo.matches && !navigator.connection?.saveData) {
       videoEnabled = true;
 
@@ -234,7 +277,7 @@
       }
     }
 
-    if (newsEl && newsRows.length) {
+    if (!phoneLayout && newsEl && newsRows.length) {
       const bounds = newsEl.getBoundingClientRect();
       if (bounds.bottom >= 0 && bounds.top <= viewport) {
         newsActive = newsRows.findLastIndex((row) => row?.getBoundingClientRect().top < viewport / 2);
@@ -392,7 +435,10 @@
   let mapActive = -1;
 
   function mapPadding() {
-    return { left: window.innerWidth >= 1024 ? Math.round(window.innerWidth * 0.4) : 0 };
+    return {
+      left: window.innerWidth >= 1024 ? Math.round(window.innerWidth * 0.4) : 0,
+      top: phoneViewport.matches ? Math.round(mapEl.clientHeight * 0.26) : 0,
+    };
   }
 
   async function loadMap() {
@@ -406,7 +452,7 @@
         container: mapEl,
         style: config.mapStyle,
         center: config.mapCenter,
-        zoom: config.mapZoom,
+        zoom: config.mapZoom - (phoneLayout ? 0.45 : 0),
         scrollZoom: false,
         attributionControl: { compact: false },
         padding: mapPadding(),
@@ -537,6 +583,8 @@
   }
 
   // progress
+  const phoneProgressMonths = new Set(['2026-03', '2026-07', '2026-10']);
+  const phoneProgressCover = '/media/construction/2026-10/01.png';
   let progressAir = [];
 
   function showShot(i, air) {
@@ -560,7 +608,7 @@
   }
 
   // questions
-  let faqOpen = -1;
+  let faqOpen = 0;
 
   function toggleFaq(i) {
     faqOpen = faqOpen === i ? -1 : i;
@@ -607,12 +655,33 @@
 
         observer.unobserve(entry.target);
         if (entry.target === mapEl) loadMap();
-        else if (entry.target === newsEl) loadNews();
+        else if (entry.target === newsEl) loadNews().then(tick).then(syncMobileMotion);
         else loadCatalogue();
       }
     }, { rootMargin: '400px 0px' });
 
     [catalogEl, mortgageEl, mapEl, newsEl].forEach((element) => whenNear.observe(element));
+
+    const mobileReveals = new IntersectionObserver((entries, observer) => {
+      if (!mobileMotion.matches) return;
+
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+
+        entry.target.classList.add('mobile-revealed');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.12 });
+
+    function syncMobileMotion() {
+      if (disposed) return;
+      mobileReveals.disconnect();
+      if (mobileMotion.matches) {
+        queueScroll();
+        document.querySelectorAll('[data-mobile-reveal]:not(.mobile-revealed)')
+          .forEach((element) => mobileReveals.observe(element));
+      }
+    }
 
     let desktopMotion;
     let motionPending = false;
@@ -659,6 +728,17 @@
       queueScroll();
     }
 
+    async function syncPhoneLayout() {
+      phoneLayout = phoneViewport.matches;
+      await tick();
+      if (disposed) return;
+
+      gallerySwiper.update();
+      gallerySwiper.slideTo(0, 0);
+      syncMobileMotion();
+      queueScroll();
+    }
+
     const chatTimer = setTimeout(() => {
       const chat = document.querySelector('.cw-btn');
       if (chat) chatDock.appendChild(chat);
@@ -667,21 +747,27 @@
     cookieVisible = !localStorage.getItem('cookies');
 
     canScrubVideo.addEventListener('change', syncVideoMode);
+    mobileMotion.addEventListener('change', syncMobileMotion);
+    phoneViewport.addEventListener('change', syncPhoneLayout);
     document.addEventListener('visibilitychange', queueScroll);
     window.addEventListener('scroll', queueScroll, { passive: true });
     window.addEventListener('resize', queueScroll, { passive: true });
     syncVideoMode();
+    syncMobileMotion();
 
     return () => {
       disposed = true;
       unsubscribe();
       whenNear.disconnect();
+      mobileReveals.disconnect();
       desktopMotion?.revert();
       gallerySwiper.destroy();
       map?.remove();
       clearTimeout(chatTimer);
       cancelAnimationFrame(nextFrame);
       canScrubVideo.removeEventListener('change', syncVideoMode);
+      mobileMotion.removeEventListener('change', syncMobileMotion);
+      phoneViewport.removeEventListener('change', syncPhoneLayout);
       document.removeEventListener('visibilitychange', queueScroll);
       window.removeEventListener('scroll', queueScroll);
       window.removeEventListener('resize', queueScroll);
@@ -703,8 +789,13 @@
 
 <header class="top" class:top-solid={headerSolid || menuOpen} class:top-hidden={headerHidden}>
   <a class="top-logo" href="#hero" on:click={() => (menuOpen = false)}>{title}</a>
+  <a class="top-phone-mobile" href={phoneHref} aria-label="Call the sales office">
+    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+  </a>
   <button class="top-toggle" type="button" bind:this={menuToggle} aria-expanded={menuOpen} aria-controls="top-nav"
-    on:click={() => (menuOpen = !menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>
+    aria-label={menuOpen ? 'Close' : 'Menu'} on:click={() => (menuOpen = !menuOpen)}>
+    <span class="top-toggle-icon" aria-hidden="true"></span>
+  </button>
   <nav class="top-nav" class:top-nav-open={menuOpen} id="top-nav" aria-label="Main navigation">
     <a class="link-line" href="#catalog" on:click={() => (menuOpen = false)}>Homes</a>
     <a class="link-line" href="#location" on:click={() => (menuOpen = false)}>Location</a>
@@ -716,10 +807,60 @@
   </nav>
 </header>
 
+{#snippet catalogueFilters()}
+  <div data-mobile-reveal class="filter" style="margin-top: 44px">
+    <p class="filter-label">Bedrooms</p>
+    <div class="chips">
+      {#each roomOptions as r}
+        <button type="button" class="chip" class:chip-on={rooms.includes(r)} aria-pressed={rooms.includes(r)} on:click={() => toggleRooms(r)}>
+          {r === 0 ? 'Studio' : r}
+        </button>
+      {/each}
+    </div>
+  </div>
+
+  <div data-mobile-reveal class="filter">
+    <p class="filter-label">Area, m²</p>
+    <div class="pair">
+      <input class="field" type="number" placeholder="from" aria-label="Minimum area in square metres" bind:value={areaFrom} />
+      <input class="field" type="number" placeholder="to" aria-label="Maximum area in square metres" bind:value={areaTo} />
+    </div>
+  </div>
+
+  <div data-mobile-reveal class="filter">
+    <p class="filter-label">Price, £</p>
+    <div class="pair">
+      <input class="field" type="number" placeholder="from" aria-label="Minimum price in pounds" bind:value={priceFrom} />
+      <input class="field" type="number" placeholder="to" aria-label="Maximum price in pounds" bind:value={priceTo} />
+    </div>
+  </div>
+
+  <div data-mobile-reveal class="filter">
+    <p class="filter-label">Floor</p>
+    <div class="pair">
+      <input class="field" type="number" placeholder="from" aria-label="Minimum floor" bind:value={floorFrom} />
+      <input class="field" type="number" placeholder="to" aria-label="Maximum floor" bind:value={floorTo} />
+    </div>
+  </div>
+
+  <div data-mobile-reveal class="filter filter-search" style="margin-top: 28px">
+    <input class="field" type="text" placeholder="Home number, for example QS-1204" aria-label="Home number" bind:value={query} />
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+  </div>
+
+  <div data-mobile-reveal class="filter" style="margin-top: 8px">
+    <select class="field field-select" bind:value={sort} aria-label="Sort">
+      {#each sorts as s}
+        <option value={s.value}>{s.label}</option>
+      {/each}
+    </select>
+  </div>
+{/snippet}
+
 <main>
   <section id="hero" class="hero" bind:this={heroEl}>
     <div class="hero-stage">
-      <picture class="hero-media">
+      <picture class="hero-media" style:--hero-poster-scale={heroPosterScale}>
         <source media="(max-width: 767px)" srcset="/media/gallery/hero-mobile.webp" />
         <img src="/media/gallery/hero-desktop.webp" alt="" width="1600" height="905" fetchpriority="high" />
       </picture>
@@ -727,7 +868,7 @@
         <video
           class="hero-video"
           bind:this={heroVideo}
-          src="/media/hero-720.mp4"
+          src={quayVideo}
           muted
           playsinline
           preload="auto"
@@ -749,18 +890,18 @@
   </section>
 
   <section id="about" class="about wrap">
-    <h2 class="section-title">{about.title || ''}</h2>
-    <div class="about-lead" style="margin-top: 24px">{@html aboutParts[0] || ''}</div>
+    <h2 data-mobile-reveal class="section-title">{about.title || ''}</h2>
+    <div data-mobile-reveal class="about-lead" style="margin-top: 24px">{@html aboutParts[0] || ''}</div>
 
     <div class="row g-3 about-mosaic" style="margin-top: 72px">
       <div class="col-8">
-        <div class="about-photo" style="aspect-ratio: 16 / 10">
+        <div data-mobile-reveal="photo" class="about-photo" style="aspect-ratio: 16 / 10">
           <img loading="lazy" decoding="async" src={quayAerial} alt="Larch Quay from the air: four buildings, the Larch Store and three cranes on the granite edge" />
           <div class="about-paper" style="width: 320px">{@html aboutParts[1] || ''}</div>
         </div>
       </div>
       <div class="col-4">
-        <div class="about-tile" style="aspect-ratio: 448 / 342">
+        <div data-mobile-reveal class="about-tile" style="aspect-ratio: 448 / 342">
           <svg viewBox="0 0 440 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label={about.mapLabel || ''}>
             <path
               class="about-water"
@@ -772,7 +913,7 @@
         </div>
         <dl class="about-facts" style="margin-top: 28px">
           {#each facts as fact}
-            <div class="about-fact">
+            <div data-mobile-reveal class="about-fact">
               <dt>{fact.label}</dt>
               <dd>{fact.value}</dd>
             </div>
@@ -784,14 +925,19 @@
     <div class="row g-3 about-film" style="margin-top: 120px">
       <div class="col-8">
         <div class="ratio ratio-16x9">
-          <iframe
-            src="https://www.youtube.com/embed/{config.youtubeId}?rel=0"
-            loading="lazy"
-            title={film.title || 'The quay at dusk'}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-            style="border: 0"
-          ></iframe>
+          {#if filmOpen}
+            <video bind:this={filmPlayer} src={quayVideo}
+              poster={phoneLayout ? '/media/photos/crane-dusk.webp' : '/media/photos/quay-arrival.webp'}
+              aria-label={film.title} controls autoplay muted playsinline preload="metadata"></video>
+          {:else}
+            <button class="film-play" type="button" aria-label={'Play ' + (film.title || 'the film')} on:click={openFilm}>
+              <picture>
+                <source media="(max-width: 767px)" srcset="/media/photos/crane-dusk.webp" />
+                <img src="/media/photos/quay-arrival.webp" alt="" width="1400" height="788" loading="lazy" decoding="async" />
+              </picture>
+              <span class="film-play-icon" aria-hidden="true"></span>
+            </button>
+          {/if}
         </div>
       </div>
       <div class="col-4 about-film-text">
@@ -804,22 +950,22 @@
   <section id="features" class="features wrap">
     <div class="row">
       <div class="col-4">
-        <div class="features-head">
-          <h2 class="section-title features-title">Built around<br />the water</h2>
+        <div data-mobile-reveal class="features-head">
+          <h2 class="section-title features-title">Built around <br />the water</h2>
         </div>
       </div>
       <div class="col-8">
         {#each advantages as adv, i}
           <div class="row feature-row">
             <div class="col-6">
-              <h3 class="feature-title">
+              <h3 data-mobile-reveal class="feature-title">
                 <img loading="lazy" decoding="async" class="feature-icon" src={icons[adv.icon]} alt="" style="width: 24px; height: 24px" />
                 {adv.title}
               </h3>
-              <p class="feature-text">{@html adv.text}</p>
+              <p data-mobile-reveal class="feature-text">{@html adv.text}</p>
             </div>
             <div class="col-6 feature-side">
-              <div class="feature-photo" style="width: {photoSizes[i % 3].w}px; aspect-ratio: {photoSizes[i % 3].ratio}">
+              <div data-mobile-reveal="photo-up" class="feature-photo" style:--feature-width={photoSizes[i % 3].w + 'px'} style:--feature-ratio={photoSizes[i % 3].ratio}>
                 <img loading="lazy" decoding="async"
                   src={featurePhotos[i] ? featurePhotos[i].src : ''}
                   alt={featurePhotos[i] ? featurePhotos[i].alt : ''}
@@ -835,41 +981,27 @@
   <SpecialOffers {config} onBook={openCallback} />
 
   <section id="gallery" class="gallery">
-    <div class="opening" bind:this={openingEl}>
+    <div class="opening" bind:this={openingEl} style:--mobile-opening-progress={mobileOpeningProgress}>
       <div class="opening-stage">
         <div class="opening-window" bind:this={openingWindow}>
           <img loading="lazy" decoding="async" src="/media/photos/crane-dusk.webp" alt="A restored portal crane lit on the quay at dusk" bind:this={openingImg} />
         </div>
       </div>
     </div>
-    <div class="gallery-head" style="padding: 0 32px">
+    <div data-mobile-reveal class="gallery-head" style="padding: 0 32px">
       <h2 class="section-title">The quay in pictures</h2>
       <span class="gallery-count">{gallery.length} views</span>
     </div>
-    <div class="swiper gallery-row" bind:this={galleryEl}>
+    <div class="swiper gallery-row" bind:this={galleryEl} style:--mobile-opening-progress={mobileOpeningProgress}>
       <div class="swiper-wrapper">
-        {#each galleryModules as m}
-          {#if m.type === 'tall'}
-            <div class="swiper-slide gallery-module" style="width: calc(68vh * 3 / 4); height: 68vh">
-              <button class="gallery-shot" type="button" on:click={() => openLightbox(m.items[0])}>
-                <img loading="lazy" decoding="async" src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
+        {#each shownGallery as module (module.items[0])}
+          <div class="swiper-slide gallery-module gallery-{module.type}" style:--gallery-width={galleryWidths[module.type]}>
+            {#each module.items as index (index)}
+              <button data-mobile-reveal="gallery" class="gallery-shot" type="button" on:click={() => openLightbox(index)}>
+                <img loading="lazy" decoding="async" src={gallery[index].src} alt={gallery[index].alt} />
               </button>
-            </div>
-          {:else if m.type === 'pair'}
-            <div class="swiper-slide gallery-module gallery-pair" style="width: calc((68vh - 12px) / 2 * 4 / 3); height: 68vh">
-              {#each m.items as idx}
-                <button class="gallery-shot" type="button" on:click={() => openLightbox(idx)}>
-                  <img loading="lazy" decoding="async" src={gallery[idx].src} alt={gallery[idx].alt} />
-                </button>
-              {/each}
-            </div>
-          {:else}
-            <div class="swiper-slide gallery-module" style="width: calc(68vh * 16 / 10); height: 68vh">
-              <button class="gallery-shot" type="button" on:click={() => openLightbox(m.items[0])}>
-                <img loading="lazy" decoding="async" src={gallery[m.items[0]].src} alt={gallery[m.items[0]].alt} />
-              </button>
-            </div>
-          {/if}
+            {/each}
+          </div>
         {/each}
       </div>
     </div>
@@ -878,56 +1010,32 @@
   <section id="catalog" class="catalog wrap" bind:this={catalogEl}>
     <div class="row">
       <div class="col-4">
-        <h2 class="section-title">Choose a home</h2>
+        <h2 data-mobile-reveal class="section-title">Choose a home</h2>
         <div class="catalog-side">
-          <div class="filter" style="margin-top: 44px">
-            <p class="filter-label">Bedrooms</p>
-            <div class="chips">
-              {#each roomOptions as r}
-                <button type="button" class="chip" class:chip-on={rooms.includes(r)} aria-pressed={rooms.includes(r)} on:click={() => toggleRooms(r)}>
-                  {r === 0 ? 'Studio' : r}
+          {#if phoneLayout}
+            <button type="button" class="mobile-filter-toggle" on:click={() => filterDialog.showModal()}>
+              <span class="filter-toggle-label"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Filters</span>
+              <span>{resultLabel}</span>
+            </button>
+            <dialog class="mobile-filter-dialog" aria-labelledby="filter-title" bind:this={filterDialog}>
+              <div class="mobile-filter-header">
+                <h3 id="filter-title">Filters</h3>
+                <button type="button" class="mobile-filter-close" aria-label="Close filters" on:click={() => filterDialog.close()}>
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
-              {/each}
-            </div>
-          </div>
-
-          <div class="filter">
-            <p class="filter-label">Area, m²</p>
-            <div class="pair">
-              <input class="field" type="number" placeholder="from" aria-label="Minimum area in square metres" bind:value={areaFrom} />
-              <input class="field" type="number" placeholder="to" aria-label="Maximum area in square metres" bind:value={areaTo} />
-            </div>
-          </div>
-
-          <div class="filter">
-            <p class="filter-label">Price, £</p>
-            <div class="pair">
-              <input class="field" type="number" placeholder="from" aria-label="Minimum price in pounds" bind:value={priceFrom} />
-              <input class="field" type="number" placeholder="to" aria-label="Maximum price in pounds" bind:value={priceTo} />
-            </div>
-          </div>
-
-          <div class="filter">
-            <p class="filter-label">Floor</p>
-            <div class="pair">
-              <input class="field" type="number" placeholder="from" aria-label="Minimum floor" bind:value={floorFrom} />
-              <input class="field" type="number" placeholder="to" aria-label="Maximum floor" bind:value={floorTo} />
-            </div>
-          </div>
-
-          <div class="filter" style="margin-top: 28px">
-            <input class="field" type="text" placeholder="Home number, for example QS-1204" aria-label="Home number" bind:value={query} />
-          </div>
-
-          <div class="filter" style="margin-top: 8px">
-            <select class="field field-select" bind:value={sort} aria-label="Sort">
-              {#each sorts as s}
-                <option value={s.value}>{s.label}</option>
-              {/each}
-            </select>
-          </div>
-
-          <a class="catalog-clear link-line" href="#catalog" on:click|preventDefault={clearFilters}>Clear filters</a>
+              </div>
+              <div class="mobile-filter-fields">
+                {@render catalogueFilters()}
+              </div>
+              <div class="mobile-filter-actions">
+                <button type="button" class="mobile-filter-clear" on:click={clearFilters}>Clear filters</button>
+                <button type="button" class="btn btn-accent" on:click={() => filterDialog.close()}>Show {resultLabel}</button>
+              </div>
+            </dialog>
+          {:else}
+            {@render catalogueFilters()}
+            <a data-mobile-reveal class="catalog-clear link-line" href="#catalog" on:click|preventDefault={clearFilters}>Clear filters</a>
+          {/if}
         </div>
       </div>
       <div class="col-8">
@@ -943,16 +1051,25 @@
     </div>
   </section>
   <section id="location" class="location">
-    <div class="location-map" bind:this={mapEl}></div>
+    <div class="location-map-frame" class:location-map-ready={mapReady}>
+      <div class="location-map" bind:this={mapEl}></div>
+      {#if !mapReady}
+        <picture class="location-preview">
+          <source media="(max-width: 767px)" srcset="/media/photos/location-mobile.webp" />
+          <img src="/media/photos/location-desktop.webp" alt="Map of the docks around Larch Quay" width="1440" height="900" loading="lazy" decoding="async" />
+        </picture>
+        <p class="location-credit"><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+      {/if}
+    </div>
     {#if mapUnavailable}
       <p class="map-message" role="status">The map is temporarily unavailable.</p>
     {/if}
-    <div class="location-card">
+    <div data-mobile-reveal class="location-card">
       <h2 class="location-title">Around the quay</h2>
       <ul class="location-list" style="margin-top: 28px">
         {#each places as place, i}
           <li>
-            <button class="location-place" class:location-place-on={mapActive === i} type="button"
+            <button data-mobile-reveal class="location-place" class:location-place-on={mapActive === i} type="button"
               disabled={!mapReady} on:click={() => flyToPlace(i)}>
               <span class="location-name">{place.name}</span>
               <span class="location-time">{place.distance}</span>
@@ -966,11 +1083,11 @@
   <section id="mortgage" class="mortgage wrap" bind:this={mortgageEl}>
     <div class="row">
       <div class="col-3 mortgage-side">
-        <h2 class="section-title">Monthly payments</h2>
+        <h2 data-mobile-reveal class="section-title">Monthly payments</h2>
         <p class="mortgage-line" style="margin-top: 28px">Prices from the catalogue, shown as a monthly repayment. Rates are indicative.</p>
 
         <div class="calc" style="margin-top: 56px">
-          <label class="calc-control">
+          <label data-mobile-reveal class="calc-control">
             <span class="calc-label">Deposit</span>
             <span class="calc-value">{deposit} %</span>
             <input
@@ -984,19 +1101,20 @@
               on:input={onCalc}
             />
           </label>
-          <label class="calc-control">
+          <label data-mobile-reveal class="calc-control">
             <span class="calc-label">Term</span>
             <span class="calc-value">{term} years</span>
             <input class="calc-range" type="range" name="term" min={terms[0]} max={terms[terms.length - 1]} step="1" value={term} on:input={onCalc} />
           </label>
-          <label class="calc-control">
+          <label data-mobile-reveal class="calc-control">
             <span class="calc-label">Rate</span>
-            <span class="calc-value">{rates[rateIndex]} %</span>
-            <input class="calc-range" type="range" name="rate" min="0" max={rates.length - 1} step="1" value={rateIndex} on:input={onCalc} />
+            <span class="calc-value" aria-hidden="true">{rates[rateIndex]} %</span>
+            <input class="calc-range" type="range" name="rate" min="0" max={rates.length - 1} step="1"
+              value={rateIndex} aria-label="Rate" aria-valuetext={rates[rateIndex] + '%'} on:input={onCalc} />
           </label>
         </div>
 
-        <a class="link-line mortgage-ask" href="#visit" on:click|preventDefault={openCallback}>Ask about a mortgage</a>
+        <a data-mobile-reveal class="link-line mortgage-ask" href="#visit" on:click|preventDefault={openCallback}>Ask about a mortgage</a>
       </div>
 
       <div class="offset-1 col-8">
@@ -1031,30 +1149,42 @@
           </div>
         </div>
       </div>
+      <a class="link-line mortgage-ask-phone" href="#visit" on:click|preventDefault={openCallback}>Ask about a mortgage</a>
     </div>
   </section>
 
   <section id="progress" class="progress-section">
     <div class="progress-panel">
       {#if construction.length}
-        <img loading="lazy" decoding="async" class="progress-img progress-img-on" src={construction[construction.length - 1].photos[0].replace(/\.png$/, '.webp')} alt="" />
+        {@const coverPhoto = construction[construction.length - 1].photos[0]}
+        <picture>
+          {#if coverPhoto === phoneProgressCover}
+            <source media="(max-width: 767px)" srcset={coverPhoto.replace(/\.png$/, '-mobile.webp')} />
+          {/if}
+          <img loading="lazy" decoding="async" class="progress-img progress-img-on" src={coverPhoto.replace(/\.png$/, '.webp')} alt="" />
+        </picture>
       {/if}
       <div class="progress-shade"></div>
       <div class="progress-band">
         <span class="progress-month">2026</span>
-        <h2 class="progress-title">Construction</h2>
+        <h2 data-mobile-reveal class="progress-title">Construction</h2>
         <span class="progress-fact">March to October</span>
       </div>
     </div>
     {#each construction as item, i}
-      <div class="progress-panel">
+      <div class="progress-panel" class:progress-phone-hidden={!phoneProgressMonths.has(item.month)}>
         {#each item.photos as photo, n}
-          <img loading="lazy" decoding="async"
-            class="progress-img"
-            class:progress-img-on={progressAir[i] ? n === 0 : n === 1}
-            src={photo.replace(/\.png$/, '.webp')}
-            alt={monthTitle(item.month) + ', ' + (n === 0 ? 'from the air' : 'on the ground')}
-          />
+          <picture>
+            {#if phoneProgressMonths.has(item.month)}
+              <source media="(max-width: 767px)" srcset={photo.replace(/\.png$/, '-mobile.webp')} />
+            {/if}
+            <img loading="lazy" decoding="async"
+              class="progress-img"
+              class:progress-img-on={progressAir[i] ? n === 0 : n === 1}
+              src={photo.replace(/\.png$/, '.webp')}
+              alt={monthTitle(item.month) + ', ' + (n === 0 ? 'from the air' : 'on the ground')}
+            />
+          </picture>
         {/each}
         <div class="progress-shade"></div>
         <div class="progress-band">
@@ -1072,26 +1202,38 @@
 
   <section id="news" class="news wrap" bind:this={newsEl}>
     <div class="row">
-      <div class="col-5">
-        <div class="news-photo">
-          {#each news as item, i}
-            <img loading="lazy" decoding="async" class:news-photo-on={i === newsActive} src={item.image.replace(/\.png$/, '.webp')} alt={item.title} />
-          {/each}
+      {#if !phoneLayout}
+        <div class="col-5">
+          <div class="news-photo">
+            {#each news as item, i}
+              <img loading="lazy" decoding="async" class:news-photo-on={i === newsActive} src={item.image.replace(/\.png$/, '.webp')} alt={item.title} />
+            {/each}
+          </div>
         </div>
-      </div>
+      {/if}
       <div class="offset-1 col-6">
-        <h2 class="section-title">News from the quay</h2>
+        <h2 data-mobile-reveal class="section-title">News from the quay</h2>
         <div class="news-list" style="margin-top: 48px">
-          {#each news as item, i}
+          {#each (phoneLayout ? news.slice(0, 4) : news) as item, i}
             <div
               class="news-item"
               class:news-item-on={i === newsActive}
               bind:this={newsRows[i]}
               on:mouseenter={() => (newsActive = i)}
             >
+              {#if phoneLayout}
+                <img data-mobile-reveal="photo" class="news-mobile-photo" loading="lazy" decoding="async"
+                  src={i === 0 ? '/media/photos/crane-dusk.webp' : item.image.replace(/\.png$/, '.webp')} alt="" />
+              {/if}
               <p class="news-date">{newsDate(item.date)}</p>
               <h3 class="news-title">{item.title}</h3>
-              <div class="news-text">{@html item.html}</div>
+              <div class="news-text">
+                {#if phoneLayout}
+                  {item.html.replace(/<[^>]*>/g, ' ').trim().match(/^.*?[.!?](?=\s|$)/)?.[0] || item.title}
+                {:else}
+                  {@html item.html}
+                {/if}
+              </div>
             </div>
           {/each}
         </div>
@@ -1102,16 +1244,16 @@
   <section id="questions" class="questions">
     <div class="row questions-field">
       <div class="col-5 questions-side">
-        <h2 class="section-title">Questions</h2>
+        <h2 data-mobile-reveal class="section-title">Questions</h2>
         <ul class="questions-facts" style="margin-top: 32px">
           {#each officeFacts as fact}
-            <li>{fact}</li>
+            <li data-mobile-reveal>{fact}</li>
           {/each}
         </ul>
 
         <div class="faq" style="margin-top: 36px">
           {#each faq as item, i}
-            <div class="faq-item" class:faq-item-open={faqOpen === i}>
+            <div data-mobile-reveal class="faq-item" class:faq-item-open={faqOpen === i}>
               <button class="faq-q" type="button" aria-expanded={faqOpen === i} on:click={() => toggleFaq(i)}>
                 <span>{item.q}</span>
                 <span class="faq-chevron" aria-hidden="true"></span>
@@ -1131,10 +1273,10 @@
 
       <div class="offset-1 col-6">
         <div class="questions-pics">
-          <div class="questions-tall">
+          <div data-mobile-reveal="photo" class="questions-tall">
             <img loading="lazy" decoding="async" src="/media/photos/interior-living.webp" alt="A living room in Quayside looking out over the water" />
           </div>
-          <div class="questions-square">
+          <div data-mobile-reveal class="questions-square">
             <img loading="lazy" decoding="async" src="/media/photos/facade-detail.webp" alt="" />
           </div>
         </div>
@@ -1144,7 +1286,7 @@
 
   <section id="visit" class="visit">
     <img loading="lazy" decoding="async" class="visit-photo" src="/media/photos/dusk-promenade.webp" alt="The promenade along the granite edge at dusk" />
-    <div class="visit-card">
+    <div data-mobile-reveal class="visit-card">
       <h2 class="visit-title">{visit.title || ''}</h2>
       <p class="visit-address" style="margin-top: 18px">{visit.address || ''}</p>
       <dl class="visit-hours" style="margin-top: 20px">
@@ -1183,13 +1325,13 @@
       <img loading="lazy" decoding="async" src="/media/photos/cranes-dusk.webp" alt="" />
     </div>
     <div class="footer-side">
-      <a class="footer-mark" href="#hero">{title}</a>
+      <a data-mobile-reveal class="footer-mark" href="#hero">{title}</a>
       <nav class="footer-menu" style="margin-top: 40px">
         {#each footerMenu as item}
-          <a href={item.href}>{item.label}</a>
+          <a data-mobile-reveal href={item.href}>{item.label}</a>
         {/each}
       </nav>
-      <div class="footer-info" style="margin-top: 64px">
+      <div data-mobile-reveal class="footer-info" style="margin-top: 64px">
         <div class="footer-contact">
           <a class="link-line" href={'tel:' + (contact.phone || '').replace(/\s/g, '')}>{contact.phone || ''}</a>
           <a class="link-line" href={'mailto:' + (contact.email || '')}>{contact.email || ''}</a>
@@ -1260,7 +1402,10 @@
     gap: clamp(12px, 1.7vw, 24px);
   }
 
-  .top-toggle {
+  .top-toggle,
+  .top-phone-mobile,
+  .mobile-filter-toggle,
+  .mortgage-ask-phone {
     display: none;
   }
 
@@ -1473,10 +1618,48 @@
     aspect-ratio: 16 / 9;
   }
 
-  .about-film iframe {
+  .about-film video,
+  .film-play,
+  .film-play img {
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  .about-film video {
+    object-fit: contain;
+    background: var(--ink);
+  }
+
+  .film-play {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: var(--surface);
+  }
+
+  .film-play img {
+    object-fit: cover;
+  }
+
+  .film-play-icon {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    display: grid;
+    width: 56px;
+    height: 56px;
+    place-items: center;
+    background: var(--paper);
+    transform: translate(-50%, -50%);
+  }
+
+  .film-play-icon::before {
+    width: 0;
+    height: 0;
+    margin-left: 3px;
+    border-block: 7px solid transparent;
+    border-left: 11px solid var(--ink);
+    content: '';
   }
 
   .about-film-text {
@@ -1552,7 +1735,9 @@
   }
 
   .feature-photo {
+    width: var(--feature-width);
     max-width: 100%;
+    aspect-ratio: var(--feature-ratio);
     overflow: hidden;
     background: var(--surface);
     clip-path: inset(0);
@@ -1639,6 +1824,8 @@
 
   .gallery-module {
     display: flex;
+    width: var(--gallery-width);
+    height: 68vh;
     flex-direction: column;
     gap: 12px;
     max-width: 88vw;
@@ -1801,6 +1988,18 @@
     background-position: right 16px center;
   }
 
+  .filter-search .field {
+    padding-right: 40px;
+  }
+
+  .filter-search i {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
   .catalog-clear {
     display: inline-block;
     margin-top: 22px;
@@ -1881,13 +2080,37 @@
     background: var(--surface);
   }
 
-  .location-map {
+  .location-map-frame,
+  .location-map,
+  .location-preview,
+  .location-preview img {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  .location-preview {
+    pointer-events: none;
+  }
+
+  .location-preview img {
+    object-fit: cover;
+  }
+
+  .location-map-frame:not(.location-map-ready) .location-map {
+    opacity: 0;
+  }
+
+  .location-credit {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 2px 6px;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 11px;
   }
 
   .location-card {
@@ -1959,7 +2182,7 @@
     flex: none;
     max-width: 54%;
     text-align: right;
-    color: #7d7873;
+    color: #d4cec7;
   }
 
   :global(.map-quay) {
@@ -2781,16 +3004,60 @@
 
   @media (max-width: 1023px) {
     .top {
-      justify-content: space-between;
+      justify-content: flex-end;
+      gap: 12px;
       height: 64px;
     }
 
-    .top-toggle {
-      display: block;
-      padding: 8px 0 8px 16px;
+    .top-logo {
+      margin-right: auto;
+    }
+
+    .top-toggle,
+    .top-phone-mobile {
+      display: grid;
+      width: 36px;
+      height: 44px;
+      place-items: center;
+      padding: 0;
       border: 0;
       background: transparent;
       font-size: 17px;
+    }
+
+    .top:has(.top-nav-open) .top-phone-mobile {
+      visibility: hidden;
+    }
+
+    .top-toggle-icon {
+      position: relative;
+      width: 19px;
+      height: 14px;
+    }
+
+    .top-toggle-icon::before,
+    .top-toggle-icon::after {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      width: 100%;
+      height: 1.5px;
+      background: currentColor;
+      content: '';
+    }
+
+    .top-toggle-icon::after {
+      top: 9px;
+    }
+
+    .top-toggle[aria-expanded='true'] .top-toggle-icon::before,
+    .top-toggle[aria-expanded='true'] .top-toggle-icon::after {
+      top: 6px;
+      transform: rotate(45deg);
+    }
+
+    .top-toggle[aria-expanded='true'] .top-toggle-icon::after {
+      transform: rotate(-45deg);
     }
 
     .top-nav {
@@ -2798,24 +3065,45 @@
       top: 100%;
       inset-inline: 0;
       display: none;
-      max-height: calc(100svh - 64px);
+      height: calc(100dvh - 64px);
       overflow-y: auto;
-      padding: 8px var(--margin) 24px;
+      padding: 24px var(--margin) max(20px, env(safe-area-inset-bottom));
       background: var(--bg);
     }
 
     .top-nav-open {
-      display: grid;
-      justify-items: start;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
       gap: 0;
     }
 
     .top-nav a {
-      padding-block: 8px;
+      padding-block: 5px;
+    }
+
+    .top-nav a:nth-child(-n + 4) {
+      font-size: 30px;
+      line-height: 1.2;
+    }
+
+    .top-nav .top-phone {
+      margin-top: auto;
+      padding-top: 24px;
+    }
+
+    .top-nav .top-call {
+      text-decoration: underline !important;
+      text-underline-offset: 3px;
     }
 
     .top-nav .top-btn {
-      margin-top: 8px;
+      margin-top: 10px;
+      flex: none;
+    }
+
+    :global(body:has(.top-nav-open)) {
+      overflow: hidden;
     }
 
     .about,
@@ -2858,7 +3146,7 @@
       height: auto;
     }
 
-    .location-map {
+    .location-map-frame {
       position: relative;
       min-height: 360px;
       height: 55svh;
@@ -2935,29 +3223,48 @@
       position: static;
       width: auto !important;
       margin-top: 12px;
+      padding: 0;
+      background: var(--bg);
+    }
+
+    .about-tile {
+      aspect-ratio: 3 / 2 !important;
     }
 
     .about-photo {
       aspect-ratio: auto !important;
+      background: var(--bg);
     }
 
     .about-photo img {
-      aspect-ratio: 16 / 10;
+      aspect-ratio: 4 / 3;
       height: auto;
     }
 
     .about-film-title {
       max-width: none;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .about-film-caption {
+      max-width: none;
+      margin-top: 6px !important;
+      font-size: 15px;
     }
 
     .features-head {
       position: static;
       padding: 0;
-      margin-bottom: 32px;
+      margin-block: 160px 196px;
     }
 
     .features-title {
       white-space: normal;
+    }
+
+    .features-title br {
+      display: none;
     }
 
     .feature-row {
@@ -2969,14 +3276,193 @@
       justify-content: flex-start;
     }
 
+    .feature-row:nth-child(3n + 1) .feature-photo {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+    }
+
+    .feature-row:nth-child(3n + 2) .feature-side {
+      justify-content: flex-end;
+    }
+
+    .feature-row:nth-child(3n + 2) .feature-photo {
+      width: 70%;
+      aspect-ratio: 4 / 5;
+    }
+
+    .feature-row:nth-child(3n) .feature-photo {
+      width: 56%;
+      aspect-ratio: 1;
+    }
+
+    .opening {
+      display: none;
+    }
+
+    .gallery-head {
+      padding-inline: var(--margin) !important;
+    }
+
+    .gallery-head .section-title {
+      max-width: 10ch;
+    }
+
+    .gallery-count {
+      font-size: 14px;
+    }
+
+    .gallery-module {
+      width: 72vw;
+      height: min(63svh, 520px);
+    }
+
+    .gallery-wide {
+      width: 88vw;
+    }
+
     .catalog-side {
       position: static;
-      margin-bottom: 32px;
+      margin: 20px 0 32px;
+    }
+
+    .mobile-filter-toggle {
+      display: flex;
+      width: 100%;
+      min-height: 52px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border: 0;
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .filter-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      font-size: 18px;
+    }
+
+    .mobile-filter-dialog[open] {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    :global(body:has(.mobile-filter-dialog[open])) {
+      overflow: hidden;
+    }
+
+    .mobile-filter-header,
+    .mobile-filter-actions {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px var(--margin);
+    }
+
+    .mobile-filter-header h3 {
+      font-size: 24px;
+    }
+
+    .mobile-filter-close,
+    .mobile-filter-clear {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .mobile-filter-close {
+      width: 32px;
+      height: 32px;
+    }
+
+    .mobile-filter-clear {
+      flex: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .mobile-filter-fields {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 var(--margin) 16px;
+    }
+
+    .mobile-filter-fields .filter:first-child {
+      margin-top: 6px !important;
+    }
+
+    .mobile-filter-fields .field,
+    .mobile-filter-fields .chip {
+      background-color: var(--surface);
+    }
+
+    .mobile-filter-fields .field {
+      height: 52px;
+    }
+
+    .mobile-filter-fields .chip-on {
+      background-color: var(--accent);
+    }
+
+    .mobile-filter-fields .chips {
+      flex-wrap: nowrap;
+    }
+
+    .mobile-filter-fields .chip {
+      flex: 0 1 54px;
+      min-width: 0;
+      padding-inline: 7px;
+    }
+
+    .mobile-filter-fields .chip:first-child {
+      flex-basis: 78px;
+    }
+
+    .mobile-filter-actions {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .mobile-filter-actions .btn {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mortgage {
+      padding-bottom: 104px;
     }
 
     .mortgage-list {
-      margin-top: 48px;
+      margin-top: 40px;
       column-count: 1;
+    }
+
+    .mortgage-ask,
+    .mortgage-photo {
+      display: none;
+    }
+
+    .mortgage-ask-phone {
+      display: block;
+      text-decoration: underline !important;
+      text-underline-offset: 3px;
     }
 
     .mortgage-row-main {
@@ -2985,51 +3471,171 @@
     }
 
     .progress-panel {
-      height: 76svh;
+      position: relative;
+      height: auto;
+    }
+
+    .progress-panel::before {
+      display: block;
+      aspect-ratio: 375 / 572;
+      content: '';
+    }
+
+    .progress-phone-hidden {
+      display: none;
+    }
+
+    .progress-img,
+    .progress-shade {
+      height: auto;
+      aspect-ratio: 375 / 572;
+    }
+
+    .progress-img {
+      transform: none;
+    }
+
+    .progress-shade {
+      opacity: 0;
+    }
+
+    .progress-panel:first-child .progress-title {
+      text-transform: none;
     }
 
     .progress-band {
+      position: relative;
+      top: auto;
       display: grid;
-      gap: 4px;
-      padding-block: 12px;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 4px 12px;
+      min-height: 94px;
+      padding-block: 16px;
+      background: var(--ink);
+      transform: none;
+    }
+
+    .progress-title {
+      grid-area: 1 / 1 / 2 / -1;
     }
 
     .progress-month,
     .progress-fact {
       width: auto;
       max-width: none;
-      text-align: left;
     }
 
-    .news-photo {
-      position: relative;
-      top: 0;
-      aspect-ratio: 16 / 10;
-      margin-bottom: 24px;
+    .progress-switch {
+      top: 16px;
+      right: var(--margin);
+      bottom: auto;
+      left: auto;
+      gap: 0;
+      padding: 0;
+      background: var(--ink);
+    }
+
+    .progress-switch button {
+      height: 34px;
+      padding-inline: 8px;
+      font-size: 13px;
+    }
+
+    .news-list {
+      gap: 44px;
+      margin-top: 36px !important;
+    }
+
+    .news-item {
+      padding: 0;
+    }
+
+    .news-mobile-photo {
+      display: block;
+      width: min(64%, 280px);
+      aspect-ratio: 4 / 3;
+      margin-bottom: 14px;
+      object-fit: cover;
+    }
+
+    .news-text {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .questions-field > :last-child {
+      order: -1;
     }
 
     .questions-side {
-      padding-block: 60px;
+      padding-block: 30px 64px;
     }
 
     .questions-pics {
-      margin-top: 0;
-      padding-bottom: 48px;
+      margin: 0 calc(-1 * var(--margin));
+      padding-bottom: 56px;
+    }
+
+    .questions-tall {
+      aspect-ratio: 4 / 5;
+    }
+
+    .questions-tall img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .questions-square {
-      left: 0;
-      bottom: 24px;
+      right: var(--margin);
+      bottom: 0;
+      left: auto;
+      width: 39%;
+      aspect-ratio: 1;
+    }
+
+    .questions-square img {
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .questions-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .questions-actions .link-line {
+      margin-left: 0 !important;
+      text-decoration: underline !important;
+      text-underline-offset: 3px;
     }
 
     .visit {
-      display: grid;
-      align-items: end;
-      padding: 160px var(--margin) 24px;
+      display: block;
+      min-height: 0;
+      margin-top: 88px;
+      padding: 0 0 40px;
+      background: var(--bg);
+    }
+
+    .visit-photo {
+      position: relative;
+      height: auto;
+      aspect-ratio: 2 / 3;
+      object-position: 39% center;
     }
 
     .visit-card {
-      margin-inline: auto;
+      width: calc(100% - 2 * var(--margin));
+      margin: -78px auto 0;
+      padding-inline: 24px;
+    }
+
+    .visit-btn {
+      width: calc(100% + 48px);
+      margin-inline: -24px;
     }
 
     .footer {
@@ -3038,7 +3644,19 @@
     }
 
     .footer-photo {
-      min-height: 45svh;
+      min-height: 0;
+      aspect-ratio: 375 / 405;
+    }
+
+    .footer-photo img {
+      transform: scale(1.08);
+      transform-origin: center bottom;
+      object-position: 50% 70%;
+    }
+
+    .footer-info {
+      flex-direction: column;
+      margin-top: 40px !important;
     }
 
     .footer-side {
@@ -3051,6 +3669,100 @@
 
     .footer-menu a {
       font-size: 28px;
+    }
+  }
+
+  @media (width < 1024px) and (prefers-reduced-motion: no-preference) {
+    .hero-media {
+      transform: scale(var(--hero-poster-scale, 1));
+      transform-origin: 50% 53%;
+    }
+
+    .opening {
+      height: 105svh;
+    }
+
+    .opening-stage {
+      position: sticky;
+      top: 0;
+      height: 65svh;
+    }
+
+    .opening-window {
+      --opening-remaining: calc(1 - var(--mobile-opening-progress, 0));
+      clip-path: inset(calc(12% * var(--opening-remaining)) calc(28% * var(--opening-remaining)));
+    }
+
+    .opening-window img {
+      transform: scale(calc(1 + 0.15 * var(--opening-remaining)));
+    }
+
+    :global([data-mobile-reveal=""].mobile-revealed) {
+      animation: mobile-reveal 480ms var(--ease-out) var(--mobile-reveal-delay, 0ms) backwards;
+    }
+
+    .catalog-side > .filter:nth-child(3n + 2),
+    .calc > .calc-control:nth-child(3n + 2),
+    .location-list > li:nth-child(3n + 2) > .location-place,
+    .faq > .faq-item:nth-child(3n + 2),
+    .footer-menu > a:nth-child(3n + 2) {
+      --mobile-reveal-delay: 65ms;
+    }
+
+    .catalog-side > .filter:nth-child(3n + 3),
+    .calc > .calc-control:nth-child(3n + 3),
+    .location-list > li:nth-child(3n + 3) > .location-place,
+    .faq > .faq-item:nth-child(3n + 3),
+    .footer-menu > a:nth-child(3n + 3) {
+      --mobile-reveal-delay: 130ms;
+    }
+
+    :global([data-mobile-reveal="photo"].mobile-revealed),
+    :global([data-mobile-reveal="photo-up"].mobile-revealed) {
+      animation: mobile-photo-reveal 650ms var(--ease-out);
+    }
+
+    :global([data-mobile-reveal="photo-up"].mobile-revealed) {
+      --mobile-photo-start: inset(100% 0 0 0);
+    }
+
+    .gallery-shot:global(.mobile-revealed) img {
+      animation: mobile-gallery-reveal 600ms var(--ease-out);
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .gallery-tall:first-child .gallery-shot img {
+      scale: calc(1 + 0.1 * (1 - var(--mobile-opening-progress, 0)));
+    }
+  }
+
+  @keyframes mobile-reveal {
+    from {
+      opacity: 0.4;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes mobile-photo-reveal {
+    from {
+      clip-path: var(--mobile-photo-start, inset(0 0 100% 0));
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes mobile-gallery-reveal {
+    from {
+      opacity: 0.3;
+      transform: translateX(40px) scale(1.08);
     }
   }
 

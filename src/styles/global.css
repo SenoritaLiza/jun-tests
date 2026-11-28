@@ -259,3 +259,7 @@ a:focus-visible {
 .fa-xmark::before { content: '\f00d'; }
 .fa-arrow-left::before { content: '\f060'; }
 .fa-arrow-right::before { content: '\f061'; }
+
+.fa-phone::before { content: '\f095'; }
+.fa-sliders::before { content: '\f1de'; }
+.fa-magnifying-glass::before { content: '\f002'; }
